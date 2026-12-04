@@ -45,7 +45,7 @@ Environment variables (set on the host, never in the code):
 
 Where `/api/chat` lives:
 - **Cloudflare Pages**: `functions/api/chat.ts` (a Pages Function, deployed with `out/`).
-- **Vercel**: `app/api/chat/route.vercel.ts`. That file only builds on Vercel: `next.config.ts` turns off the static export and adds the `.vercel.ts` page extension when `VERCEL` is set.
+- **Vercel**: `app/api/chat/route.ts`. It only runs on Vercel: when `VERCEL` is set, `next.config.ts` turns off the static export; the static export leaves this POST-only route out.
 
 ## Admin (`/admin/`)
 

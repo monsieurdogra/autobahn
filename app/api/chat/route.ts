@@ -1,6 +1,6 @@
 import { askModel, type ChatMsg } from "@/lib/assistant";
 
-/** Vercel only (see next.config.ts). Without CHAT_API_KEY it answers 503 and the chat uses its built-in replies. */
+/** Vercel only: the static export leaves it out (see next.config.ts). Without CHAT_API_KEY it answers 503 and the chat uses its built-in replies. */
 export async function POST(req: Request) {
   const { messages } = (await req.json().catch(() => ({}))) as { messages?: ChatMsg[] };
   if (!Array.isArray(messages) || !messages.length) return Response.json({ error: "no messages" }, { status: 400 });
