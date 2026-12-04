@@ -1,0 +1,342 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useMemo, useRef, useState } from "react";
+import {
+  ArrowLeft, ArrowRight, CalendarIcon, CopyIcon, InboxIcon, PencilIcon, PlusIcon, SearchIcon, StarIcon, TagIcon, TrashIcon, UploadIcon, XIcon, BotIcon,
+} from "@/components/shared/icons";
+import { type Vehicle, type VehicleStatus, SEGMENTS, SESSION, VEHICLE_STATUS, fmtDate, useAdmin } from "@/lib/admin-data";
+import { AdminLogo, useToast } from "./shell";
+import { Empty, Field, PageHead, StatusSelect, Tabs, btnLine, btnRed, card, inr, input } from "./ui";
+
+// ---------------------------------------------------------------- sign in
+
+export function SignIn() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [pw, setPw] = useState("");
+  const [err, setErr] = useState("");
+  return (
+    <main className="grid min-h-screen bg-[#f5f5f6] lg:grid-cols-2">
+      <div className="relative hidden overflow-hidden bg-[#0b0b0c] lg:block">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/stock/m4-1400.webp" alt="" className="absolute inset-0 h-full w-full object-cover opacity-80" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent" />
+        <div className="absolute inset-x-12 bottom-12 text-white">
+          <AdminLogo light />
+          <p className="mt-6 max-w-sm text-[22px] font-bold leading-snug">Inventory, leads, reviews and the website assistant, in one place.</p>
+        </div>
+      </div>
+      <div className="grid place-items-center px-5 py-16">
+        <form className="w-full max-w-[380px]" onSubmit={(e) => {
+          e.preventDefault();
+          if (!/\S+@\S+\.\S+/.test(email) || pw.length < 4) return setErr("Enter your email and password.");
+          sessionStorage.setItem(SESSION, email);
+          router.push("/admin/dashboard/");
+        }}>
+          <div className="lg:hidden"><AdminLogo /></div>
+          <h1 className="mt-8 text-[30px] font-extrabold tracking-[-0.02em] lg:mt-0">Sign in</h1>
+          <p className="mt-2 text-[14px] text-[#6b6b73]">Prototype: any email and a password of four or more characters will do.</p>
+          <div className="mt-8 grid gap-4">
+            <Field label="Email">{(id) => <input id={id} type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={input} placeholder="you@autobahncars.in" />}</Field>
+            <Field label="Password">{(id) => <input id={id} type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} className={input} />}</Field>
+            {err && <p className="text-[13px] font-medium text-[#b4232a]">{err}</p>}
+            <button className={`${btnRed} mt-2 h-12 w-full`}>Sign in <ArrowRight size={16} /></button>
+          </div>
+        </form>
+      </div>
+    </main>
+  );
+}
+
+// ---------------------------------------------------------------- dashboard
+
+export function Dashboard() {
+  const { state } = useAdmin();
+  if (!state) return null;
+  const v = state.vehicles;
+  const by = (s: VehicleStatus) => v.filter((x) => x.status === s).length;
+  const stock = [
+    { label: "Total vehicles", n: v.length }, { label: "Available", n: by("Available") }, { label: "Reserved", n: by("Reserved") },
+    { label: "Sold", n: by("Sold") }, { label: "Coming soon", n: by("Coming soon") },
+  ];
+  const leads = [
+    { label: "New test drives", n: state.drives.filter((d) => d.status === "New").length, href: "/admin/test-drives/", icon: CalendarIcon },
+    { label: "Sell-your-car leads", n: state.sells.filter((d) => d.status === "New").length, href: "/admin/sell-leads/", icon: TagIcon },
+    { label: "Customer enquiries", n: state.enquiries.filter((d) => d.status === "New").length, href: "/admin/enquiries/", icon: InboxIcon },
+    { label: "From the AI assistant", n: state.enquiries.filter((d) => d.source === "AI assistant").length, href: "/admin/enquiries/", icon: BotIcon },
+  ];
+  const activity = [
+    ...state.drives.map((d) => ({ who: d.name, what: d.vehicle, kind: "Test drive", at: d.submitted })),
+    ...state.sells.map((d) => ({ who: d.name, what: d.car, kind: "Sell lead", at: d.submitted })),
+    ...state.enquiries.map((d) => ({ who: d.name, what: d.vehicle ?? d.message, kind: "Enquiry", at: d.submitted })),
+  ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 8);
+  const review = v.filter((x) => x.needsReview);
+
+  return (
+    <>
+      <PageHead title="Dashboard" sub="Stock, new leads and anything waiting on you." />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+        {stock.map((s) => (
+          <div key={s.label} className={`${card} p-4 md:p-5`}>
+            <p className="text-[13px] font-medium text-[#6b6b73]">{s.label}</p>
+            <p className="mt-2 text-[30px] font-extrabold leading-none tracking-[-0.02em]">{s.n}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+        {leads.map((s) => (
+          <Link key={s.label} href={s.href} className={`${card} group p-4 transition hover:border-[#d42a2f] md:p-5`}>
+            <span className="grid h-9 w-9 place-items-center rounded-lg bg-[#fdecec] text-[#d42a2f]"><s.icon size={18} /></span>
+            <p className="mt-4 text-[13px] font-medium text-[#6b6b73]">{s.label}</p>
+            <p className="mt-1 flex items-end justify-between text-[28px] font-extrabold leading-none">{s.n}<ArrowRight size={16} className="mb-1 text-[#9b9ba3] transition group-hover:translate-x-1 group-hover:text-[#d42a2f]" /></p>
+          </Link>
+        ))}
+      </div>
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.5fr_1fr]">
+        <section className={`${card} min-w-0`}>
+          <h2 className="border-b border-[#e6e6e9] px-5 py-4 text-[16px] font-bold">Recent activity</h2>
+          <ul>
+            {activity.map((a, i) => (
+              <li key={i} className="flex items-center gap-4 border-b border-[#f0f0f2] px-5 py-3.5 last:border-0">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#f1f1f3] text-[13px] font-bold">{a.who.split(" ").map((w) => w[0]).join("")}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[14px] font-semibold">{a.who}</span>
+                  <span className="block truncate text-[13px] text-[#6b6b73]">{a.what}</span>
+                </span>
+                <span className="text-right">
+                  <span className="block text-[11px] font-bold uppercase tracking-[0.08em] text-[#d42a2f]">{a.kind}</span>
+                  <span className="block text-[12px] text-[#8a8a92]">{fmtDate(a.at)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className={`${card} min-w-0`}>
+          <h2 className="border-b border-[#e6e6e9] px-5 py-4 text-[16px] font-bold">Needs review</h2>
+          {review.length ? (
+            <ul>
+              {review.map((x) => (
+                <li key={x.id}>
+                  <Link href={`/admin/inventory/edit/?id=${x.id}`} className="flex items-center gap-3 border-b border-[#f0f0f2] px-5 py-3 transition last:border-0 hover:bg-[#fafafb]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {x.photos[0] ? <img src={x.photos[0].replace(".webp", "-sm.webp")} alt="" className="h-10 w-14 rounded-md object-cover" /> : <span className="h-10 w-14 rounded-md bg-[#eee]" />}
+                    <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{x.year} {x.brand} {x.model}</span>
+                    <PencilIcon size={15} className="text-[#9b9ba3]" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="px-5 py-8 text-[14px] text-[#6b6b73]">Nothing waiting.</p>}
+        </section>
+      </div>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- inventory
+
+const TABS = ["All", "Needs review", ...VEHICLE_STATUS] as const;
+type Tab = (typeof TABS)[number];
+
+export function Inventory() {
+  const { state, update } = useAdmin();
+  const toast = useToast();
+  const [tab, setTab] = useState<Tab>("All");
+  const [q, setQ] = useState("");
+  const [brand, setBrand] = useState("");
+  const list = useMemo(() => {
+    if (!state) return [];
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    return state.vehicles.filter((v) =>
+      (tab === "All" || (tab === "Needs review" ? v.needsReview : v.status === tab)) &&
+      (!brand || v.brand === brand) &&
+      words.every((w) => `${v.year} ${v.brand} ${v.model} ${v.variant}`.toLowerCase().includes(w)));
+  }, [state, tab, q, brand]);
+  if (!state) return null;
+  const brands = [...new Set(state.vehicles.map((v) => v.brand))].sort();
+  const counts = Object.fromEntries(TABS.map((t) => [t, t === "All" ? state.vehicles.length : t === "Needs review" ? state.vehicles.filter((v) => v.needsReview).length : state.vehicles.filter((v) => v.status === t).length])) as Record<Tab, number>;
+  const set = (id: string, patch: Partial<Vehicle>) => update((s) => ({ ...s, vehicles: s.vehicles.map((v) => (v.id === id ? { ...v, ...patch } : v)) }));
+
+  return (
+    <>
+      <PageHead title="Vehicles" sub="Everything on the website. Status, segment and featured change here; open a car to edit the rest.">
+        <Link href="/admin/import/" className={btnLine}><UploadIcon size={16} />Import CarTrade stock</Link>
+        <Link href="/admin/inventory/edit/?id=new" className={btnRed}><PlusIcon size={16} />Add vehicle</Link>
+      </PageHead>
+      <Tabs value={tab} options={TABS} onChange={setTab} counts={counts} />
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+        <div className="relative flex-1">
+          <SearchIcon size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9b9ba3]" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search brand, model or variant" aria-label="Search vehicles" className={`${input} pl-10`} />
+        </div>
+        <select value={brand} onChange={(e) => setBrand(e.target.value)} aria-label="Brand" className={`${input} sm:w-[200px]`}>
+          <option value="">All brands</option>
+          {brands.map((b) => <option key={b}>{b}</option>)}
+        </select>
+      </div>
+
+      {list.length ? (
+        <div className={`${card} mt-4 overflow-x-auto`}>
+          <table className="w-full min-w-[880px] text-left text-[14px]">
+            <thead className="border-b border-[#e6e6e9] text-[12px] font-semibold text-[#6b6b73]">
+              <tr><th className="px-4 py-3">Vehicle</th><th className="px-3">Price</th><th className="px-3">Kilometres</th><th className="px-3">Status</th><th className="px-3">Segment</th><th className="px-3 text-center">Featured</th><th className="px-4 text-right">Actions</th></tr>
+            </thead>
+            <tbody>
+              {list.map((v) => (
+                <tr key={v.id} className="border-b border-[#f0f0f2] last:border-0 hover:bg-[#fafafb]">
+                  <td className="px-4 py-2.5">
+                    <Link href={`/admin/inventory/edit/?id=${v.id}`} className="flex items-center gap-3">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      {v.photos[0] ? <img src={v.photos[0].startsWith("/cars/") ? v.photos[0].replace(".webp", "-sm.webp") : v.photos[0]} alt="" loading="lazy" className="h-11 w-16 shrink-0 rounded-md object-cover" /> : <span className="h-11 w-16 shrink-0 rounded-md bg-[#eee]" />}
+                      <span className="min-w-0">
+                        <span className="block max-w-[260px] truncate font-semibold">{v.year} {v.brand} {v.model}</span>
+                        <span className="block max-w-[260px] truncate text-[12px] text-[#8a8a92]">{v.variant}{v.needsReview && <span className="ml-2 font-bold text-[#b4232a]">Needs review</span>}</span>
+                      </span>
+                    </Link>
+                  </td>
+                  <td className="px-3 font-bold tnum text-[#d42a2f]">{inr(v.price)}</td>
+                  <td className="px-3 tnum">{v.km.toLocaleString("en-IN")} km</td>
+                  <td className="px-3"><StatusSelect label={`Status of ${v.model}`} value={v.status} options={VEHICLE_STATUS} onChange={(s) => { set(v.id, { status: s }); toast(`${v.model}: ${s}`); }} /></td>
+                  <td className="px-3"><StatusSelect label={`Segment of ${v.model}`} value={v.segment} options={SEGMENTS} onChange={(s) => set(v.id, { segment: s })} /></td>
+                  <td className="px-3 text-center">
+                    <button onClick={() => set(v.id, { featured: !v.featured })} aria-pressed={v.featured} aria-label={`Feature ${v.model}`}
+                      className={`grid h-8 w-8 place-items-center rounded-lg transition ${v.featured ? "bg-[#d42a2f] text-white" : "text-[#b5b5bc] hover:text-[#d42a2f]"}`}><StarIcon size={16} /></button>
+                  </td>
+                  <td className="px-4">
+                    <div className="flex justify-end gap-1 text-[#6b6b73]">
+                      <Link href={`/admin/inventory/edit/?id=${v.id}`} aria-label={`Edit ${v.model}`} className="grid h-8 w-8 place-items-center rounded-lg hover:bg-[#f1f1f3] hover:text-[#0b0b0c]"><PencilIcon size={16} /></Link>
+                      <button aria-label={`Duplicate ${v.model}`} onClick={() => { update((s) => ({ ...s, vehicles: [{ ...v, id: `${v.id}-copy-${Date.now()}`, status: "Coming soon", featured: false }, ...s.vehicles] })); toast("Duplicated as Coming soon"); }}
+                        className="grid h-8 w-8 place-items-center rounded-lg hover:bg-[#f1f1f3] hover:text-[#0b0b0c]"><CopyIcon size={16} /></button>
+                      <button aria-label={`Delete ${v.model}`} onClick={() => { if (confirm(`Delete the ${v.year} ${v.brand} ${v.model}?`)) { update((s) => ({ ...s, vehicles: s.vehicles.filter((x) => x.id !== v.id) })); toast("Deleted"); } }}
+                        className="grid h-8 w-8 place-items-center rounded-lg hover:bg-[#fdecec] hover:text-[#b4232a]"><TrashIcon size={16} /></button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : <div className="mt-4"><Empty>No vehicles here.</Empty></div>}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- edit vehicle
+
+const blank = (): Vehicle => ({
+  id: `new-${Date.now()}`, brand: "", model: "", variant: "", year: 2022, regYear: 2022, price: 0, km: 0, fuel: "Petrol", transmission: "Manual", body: "Sedan",
+  seats: 5, owners: 1, colour: "", regState: "KA", status: "Coming soon", segment: "Standard premium", featured: false, needsReview: false,
+  engine: "", power: "", torque: "", description: "", features: [], photos: [], addedAt: new Date().toISOString(),
+});
+
+export function EditVehicle() {
+  const id = useSearchParams().get("id") ?? "new";
+  const { state, update } = useAdmin();
+  const router = useRouter();
+  const toast = useToast();
+  const [draft, setDraft] = useState<Vehicle | null>(null);
+  const [feature, setFeature] = useState("");
+  const file = useRef<HTMLInputElement>(null);
+  if (!state) return null;
+  const found = id === "new" ? null : state.vehicles.find((v) => v.id === id);
+  if (id !== "new" && !found) return <Empty>That vehicle isn&apos;t in the inventory. <Link href="/admin/inventory/" className="font-semibold text-[#d42a2f]">Back to inventory</Link></Empty>;
+  const v = draft ?? found ?? blank();
+  const set = (p: Partial<Vehicle>) => setDraft({ ...v, ...p });
+  const txt = (k: keyof Vehicle, label: string, opts: { num?: boolean; hint?: string; span?: boolean } = {}) => (
+    <Field label={label} hint={opts.hint} className={opts.span ? "sm:col-span-2" : ""}>
+      {(fid) => <input id={fid} inputMode={opts.num ? "numeric" : undefined} value={String(v[k] ?? "")}
+        onChange={(e) => set({ [k]: opts.num ? Number(e.target.value.replace(/\D/g, "")) : e.target.value } as Partial<Vehicle>)} className={input} />}
+    </Field>
+  );
+  const sel = (k: keyof Vehicle, label: string, options: readonly string[]) => (
+    <Field label={label}>{(fid) => <select id={fid} value={String(v[k])} onChange={(e) => set({ [k]: e.target.value } as Partial<Vehicle>)} className={input}>{options.map((o) => <option key={o}>{o}</option>)}</select>}</Field>
+  );
+  const save = () => {
+    if (!v.brand || !v.model || !v.price) return toast("Add brand, model and price first");
+    update((s) => ({ ...s, vehicles: found ? s.vehicles.map((x) => (x.id === v.id ? { ...v, needsReview: false } : x)) : [{ ...v, needsReview: false }, ...s.vehicles] }));
+    toast("Saved");
+    if (!found) router.replace(`/admin/inventory/edit/?id=${v.id}`);
+    setDraft(null);
+  };
+  const move = (i: number, d: number) => { const p = [...v.photos]; const j = i + d; if (j < 0 || j >= p.length) return; [p[i], p[j]] = [p[j], p[i]]; set({ photos: p }); };
+  const section = "rounded-2xl border border-[#e6e6e9] bg-white p-5 md:p-6";
+  const h = "mb-5 text-[16px] font-bold";
+
+  return (
+    <>
+      <Link href="/admin/inventory/" className="mb-4 inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#6b6b73] hover:text-[#0b0b0c]"><ArrowLeft size={16} />Inventory</Link>
+      <PageHead title={found ? `${v.year} ${v.brand} ${v.model}` : "Add vehicle"} sub={found ? v.variant : "Fill in the basics, add photos, then save."}>
+        {found && <a href={`/buy/${found.id}/`} target="_blank" rel="noopener" className={btnLine}>View on site</a>}
+        <button onClick={save} className={btnRed}>Save vehicle</button>
+      </PageHead>
+      {v.needsReview && <p className="mb-4 rounded-xl bg-[#fdecec] px-4 py-3 text-[14px] font-medium text-[#b4232a]">Imported with missing details. Check the fields and save to clear this.</p>}
+      <div className="grid gap-4">
+        <section className={section}>
+          <h2 className={h}>Basics</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {txt("brand", "Brand")}{txt("model", "Model")}{txt("variant", "Variant")}
+            {txt("year", "Manufacturing year", { num: true })}{txt("regYear", "Registration year", { num: true })}{txt("price", "Price (₹)", { num: true, hint: v.price ? inr(v.price) : undefined })}
+            {txt("km", "Kilometres", { num: true })}{sel("fuel", "Fuel", ["Petrol", "Diesel", "Electric", "CNG", "Hybrid"])}{sel("transmission", "Transmission", ["Manual", "Automatic"])}
+            {sel("body", "Body type", ["Hatchback", "Sedan", "SUV", "MPV"])}{txt("seats", "Seats", { num: true })}{txt("owners", "Owners", { num: true })}
+            {txt("colour", "Colour")}{txt("regState", "Registration state")}{sel("status", "Status", VEHICLE_STATUS)}
+            {sel("segment", "Segment", SEGMENTS)}
+          </div>
+        </section>
+        <section className={section}>
+          <h2 className={h}>Technical</h2>
+          <div className="grid gap-4 sm:grid-cols-3">{txt("engine", "Engine")}{txt("power", "Power")}{txt("torque", "Torque")}</div>
+        </section>
+        <section className={section}>
+          <h2 className={h}>Description</h2>
+          <textarea value={v.description} onChange={(e) => set({ description: e.target.value })} rows={4} aria-label="Description" placeholder="A few lines about this car: condition, service history, what stands out."
+            className={`${input} h-auto py-3 leading-relaxed`} />
+        </section>
+        <section className={section}>
+          <h2 className={h}>Features</h2>
+          <form onSubmit={(e) => { e.preventDefault(); if (feature.trim()) { set({ features: [...v.features, feature.trim()] }); setFeature(""); } }} className="flex gap-2">
+            <input value={feature} onChange={(e) => setFeature(e.target.value)} placeholder="e.g. Panoramic sunroof" aria-label="New feature" className={input} />
+            <button className={`${btnLine} h-11`}>Add</button>
+          </form>
+          {!!v.features.length && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {v.features.map((f, i) => (
+                <span key={i} className="inline-flex items-center gap-1.5 rounded-full bg-[#f1f1f3] py-1.5 pl-3.5 pr-1.5 text-[13px] font-medium">
+                  {f}<button onClick={() => set({ features: v.features.filter((_, j) => j !== i) })} aria-label={`Remove ${f}`} className="grid h-6 w-6 place-items-center rounded-full hover:bg-white"><XIcon size={12} /></button>
+                </span>
+              ))}
+            </div>
+          )}
+        </section>
+        <section className={section}>
+          <h2 className={h}>Photos <span className="font-medium text-[#8a8a92]">· first is the cover</span></h2>
+          <button onClick={() => file.current?.click()} className="grid w-full place-items-center rounded-xl border-2 border-dashed border-[#d5d5da] py-8 text-[14px] text-[#6b6b73] transition hover:border-[#d42a2f] hover:text-[#d42a2f]">
+            <UploadIcon size={22} /><span className="mt-2 font-semibold">Upload photos</span><span className="text-[12px]">JPG, PNG or WebP. Reorder with the arrows under each photo.</span>
+          </button>
+          <input ref={file} type="file" accept="image/*" multiple hidden onChange={(e) => { const urls = [...(e.target.files ?? [])].map((f) => URL.createObjectURL(f)); set({ photos: [...v.photos, ...urls] }); e.target.value = ""; }} />
+          {!!v.photos.length && (
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {v.photos.map((p, i) => (
+                <figure key={p} className="group relative overflow-hidden rounded-xl border border-[#e6e6e9]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={p.startsWith("/cars/") ? p.replace(".webp", "-sm.webp") : p} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                  {i === 0 && <span className="absolute left-2 top-2 rounded-full bg-[#d42a2f] px-2.5 py-1 text-[11px] font-bold text-white">Cover</span>}
+                  <figcaption className="flex items-center justify-between gap-1 border-t border-[#e6e6e9] bg-white px-2 py-1.5 text-[12px]">
+                    <button disabled={i === 0} onClick={() => set({ photos: [p, ...v.photos.filter((x) => x !== p)] })} className="font-semibold text-[#6b6b73] hover:text-[#d42a2f] disabled:opacity-0">Set cover</button>
+                    <span className="flex">
+                      <button onClick={() => move(i, -1)} aria-label="Move left" className="grid h-7 w-7 place-items-center rounded-md hover:bg-[#f1f1f3]"><ArrowLeft size={13} /></button>
+                      <button onClick={() => move(i, 1)} aria-label="Move right" className="grid h-7 w-7 place-items-center rounded-md hover:bg-[#f1f1f3]"><ArrowRight size={13} /></button>
+                      <button onClick={() => set({ photos: v.photos.filter((x) => x !== p) })} aria-label="Remove photo" className="grid h-7 w-7 place-items-center rounded-md hover:bg-[#fdecec] hover:text-[#b4232a]"><TrashIcon size={13} /></button>
+                    </span>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          )}
+        </section>
+        <div className="flex justify-end"><button onClick={save} className={`${btnRed} h-12 px-8`}>Save vehicle</button></div>
+      </div>
+    </>
+  );
+}

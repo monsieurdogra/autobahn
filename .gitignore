@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# raw API snapshot from the live site: internal fields, not for a public repo
+/data/raw
