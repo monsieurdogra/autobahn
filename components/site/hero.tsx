@@ -29,9 +29,9 @@ export function Hero() {
       <motion.div className="pointer-events-none absolute inset-0 bg-black" style={{ opacity: reduce ? 0 : dim }} />
       <motion.div style={reduce ? undefined : { opacity: fade, y: lift }}
         className="relative mx-auto flex h-full max-w-[1360px] flex-col items-center justify-end px-5 pb-28 text-center md:pb-32">
-        <h1 className="s-rise font-display text-[50px] leading-[0.95] md:text-[88px]" style={d(3)}>Luxury, pre&#8209;owned.</h1>
-        <p className="s-rise mt-4 max-w-xl text-[16px] leading-relaxed text-white/75 md:text-[18px]" style={d(3.2)}>
-          Hand-picked and inspected before they reach our floor.
+        <h1 className="s-rise font-display text-[46px] leading-[0.98] md:text-[84px]" style={d(3)}>Adding luxury <br className="md:hidden" />to life</h1>
+        <p className="s-rise mt-4 max-w-2xl text-balance text-[16px] leading-relaxed text-white/75 md:text-[18px]" style={d(3.2)}>
+          Pre-owned cars, hand-picked and inspected before they reach your home.
         </p>
         <div className="s-rise mt-8 flex gap-3" style={d(3.4)}>
           <Link href="/buy/" className="ink-btn h-12 px-7 md:h-14 md:px-9">Explore <ArrowRight size={18} /></Link>

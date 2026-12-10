@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowUpRight, ClockIcon, PhoneIcon, PinIcon, WhatsAppIcon } from "@/components/shared/icons";
 import { buyHref } from "@/lib/links";
 import { SITE, tel, waGeneral } from "@/lib/site";
-import { Logo } from "./header";
+import { Logo, Wordmark } from "./header";
 
 const BUY = [
   { label: "All cars", href: "/buy/" },
@@ -29,7 +29,7 @@ export function SiteFooter() {
     <footer className="inv">
       <div className="wrap grid gap-12 py-16 md:grid-cols-2 md:py-20 lg:grid-cols-[1.5fr_1fr_1fr_1.4fr]">
         <div>
-          <Logo className="h-16 w-16" />
+          <div className="flex items-center gap-4"><Logo className="h-16 w-16" /><Wordmark large /></div>
           <p className="mt-4 max-w-xs text-[15px] leading-relaxed text-muted">Pre-owned cars in BTM Layout, Bengaluru.</p>
           <div className="mt-6 flex flex-wrap gap-2">
             <a href={waGeneral()} target="_blank" rel="noopener" className="inline-flex h-11 items-center gap-2 rounded-full bg-wa px-4 text-[14px] font-semibold text-white transition hover:brightness-110"><WhatsAppIcon size={17} /> WhatsApp</a>

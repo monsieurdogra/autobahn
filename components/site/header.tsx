@@ -44,6 +44,21 @@ export function Logo({ className = "h-12 w-12" }: { className?: string }) {
   );
 }
 
+/**
+ * The name beside the logo, as on the showroom's own lockup: "autobahn", a thin rule in the logo's maroon, and
+ * "CARS & WHEELS" spaced out in the same maroon. Decorative: the link around it carries the name.
+ */
+export function Wordmark({ large = false }: { large?: boolean }) {
+  return (
+    <span aria-hidden className="inline-flex flex-col">
+      <span className={`font-bold leading-none tracking-[-0.02em] ${large ? "text-[30px]" : "text-[21px] md:text-[25px]"}`}>autobahn</span>
+      <span className={`border-t border-[#7a1a1c] font-semibold uppercase leading-none text-[#8e1d20] ${large ? "mt-2 pt-2 text-[12.5px] tracking-[0.3em]" : "mt-1.5 pt-1.5 text-[9.5px] tracking-[0.28em] md:text-[11px]"}`}>
+        Cars &amp; Wheels
+      </span>
+    </span>
+  );
+}
+
 const isOn = (path: string, href: string) => path.startsWith(href);
 
 /** A top-level menu with a small panel: opens on hover or click, closes on Escape or a click elsewhere. */
@@ -115,7 +130,7 @@ export function SiteHeader() {
     <>
       <header className={`fixed inset-x-0 top-0 z-40 transition-[background,border-color,color] duration-300 ${overlay ? "border-b border-transparent text-white" : "site-bar border-b border-line bg-bg/85 text-fg backdrop-blur-xl"}`}>
         <div className="mx-auto flex h-16 max-w-[1360px] items-center gap-6 px-5 md:h-[72px] md:px-10">
-          <Link href="/" aria-label="Autobahn Cars, home" className="shrink-0"><Logo className="h-11 w-11 md:h-[52px] md:w-[52px]" /></Link>
+          <Link href="/" aria-label="Autobahn Cars & Wheels, home" className="flex shrink-0 items-center gap-3"><Logo className="h-11 w-11 md:h-[52px] md:w-[52px]" /><Wordmark /></Link>
 
           <SiteSearch tone={overlay ? "dark" : "light"} className="hidden w-full max-w-[380px] xl:block" />
 
