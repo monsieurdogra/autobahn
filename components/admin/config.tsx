@@ -195,24 +195,47 @@ export function SettingsPage() {
             ))}
           </div>
         </section>
-        {meta.mode === "live" ? (
-          <section className={box}>
-            <h2 className="mb-3 text-[16px] font-bold">Sign-in</h2>
-            <p className="text-[14px] leading-relaxed text-[#6b6b73]">There are no passwords. Staff enter their email and Cloudflare sends a one-time code to that inbox; only emails on the staff list get a code. To add or remove someone, edit the list in Cloudflare: Zero Trust → Access → Applications → the dashboard app → Policies.</p>
-          </section>
-        ) : (
-        <section className={box}>
-          <h2 className="mb-5 text-[16px] font-bold">Change sign-in details</h2>
-          <form onSubmit={(e) => { e.preventDefault(); (e.target as HTMLFormElement).reset(); toast("Sign-in details updated"); }} className="grid gap-4 sm:grid-cols-3">
-            <Field label="Current password">{(id) => <input id={id} type="password" required className={input} />}</Field>
-            <Field label="New email">{(id) => <input id={id} type="email" className={input} />}</Field>
-            <Field label="New password" hint="At least 8 characters">{(id) => <input id={id} type="password" minLength={8} className={input} />}</Field>
-            <div><button className={btnLine}>Update</button></div>
-          </form>
-        </section>
-        )}
+        <SignInDetails box={box} live={meta.mode === "live"} />
       </div>
     </>
+  );
+}
+
+// ---------------------------------------------------------------- sign-in details
+
+/** Change the dashboard's email and/or password (the current password is needed). Demo: only a toast. */
+function SignInDetails({ box, live }: { box: string; live: boolean }) {
+  const { meta } = useAdmin();
+  const toast = useToast();
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <section className={box}>
+      <h2 className="text-[16px] font-bold">Sign-in details</h2>
+      <p className="mt-1 text-[14px] text-[#6b6b73]">The email and password for this dashboard{live && meta.user ? `, now ${meta.user}` : ""}. Changing them signs out every other browser.</p>
+      <form onSubmit={async (e) => {
+        e.preventDefault();
+        const f = e.currentTarget;
+        const v = (n: string) => (f.elements.namedItem(n) as HTMLInputElement).value;
+        if (!v("email") && !v("password")) return setErr("Enter a new email, a new password, or both.");
+        if (!live) { f.reset(); setErr(""); toast("Sign-in details updated"); return; }
+        setBusy(true); setErr("");
+        try {
+          const r = await fetch("/api/admin/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ current: v("current"), email: v("email"), password: v("password") }) });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(j.error ?? "Couldn't save. Try again.");
+          f.reset(); toast("Sign-in details updated");
+          if (j.email && j.email !== meta.user) location.reload();
+        } catch (x) { setErr((x as Error).message); }
+        setBusy(false);
+      }} className="mt-5 grid gap-4 sm:grid-cols-3">
+        <Field label="Current password">{(id) => <input id={id} name="current" type="password" autoComplete="current-password" required className={input} />}</Field>
+        <Field label="New email" hint="Leave empty to keep it">{(id) => <input id={id} name="email" type="email" autoComplete="username" className={input} />}</Field>
+        <Field label="New password" hint="At least 8 characters; empty to keep it">{(id) => <input id={id} name="password" type="password" autoComplete="new-password" minLength={8} className={input} />}</Field>
+        {err && <p className="text-[13px] font-medium text-[#b4232a] sm:col-span-3">{err}</p>}
+        <div><button disabled={busy} className={btnLine}>{busy ? "Saving…" : "Update"}</button></div>
+      </form>
+    </section>
   );
 }
 

@@ -1,4 +1,5 @@
 import * as guard from "./api/admin/guard";
+import * as adminLogin from "./api/admin/login";
 import * as photo from "./api/admin/photo";
 import * as publish from "./api/admin/publish";
 import * as records from "./api/admin/records";
@@ -9,6 +10,9 @@ import * as chat from "./api/chat";
 import * as content from "./api/content";
 import * as leadPhoto from "./api/lead-photo";
 import * as leads from "./api/leads";
+import * as login from "./api/login";
+import * as logout from "./api/logout";
+import * as setup from "./api/setup";
 import * as media from "./media";
 import { type Ctx, type Env, json } from "./_lib/env";
 
@@ -27,6 +31,10 @@ const ROUTES: { path: RegExp; mod: Module; params?: string[]; staff?: boolean }[
   { path: /^\/api\/admin\/upload\/?$/, mod: upload, staff: true },
   { path: /^\/api\/admin\/photo\/?$/, mod: photo, staff: true },
   { path: /^\/api\/admin\/publish\/?$/, mod: publish, staff: true },
+  { path: /^\/api\/admin\/login\/?$/, mod: adminLogin, staff: true },
+  { path: /^\/api\/login\/?$/, mod: login },
+  { path: /^\/api\/setup\/?$/, mod: setup },
+  { path: /^\/api\/logout\/?$/, mod: logout },
   { path: /^\/api\/leads\/?$/, mod: leads },
   { path: /^\/api\/leads\/photo\/?$/, mod: leadPhoto },
   { path: /^\/api\/content\/?$/, mod: content },
@@ -36,13 +44,7 @@ const ROUTES: { path: RegExp; mod: Module; params?: string[]; staff?: boolean }[
 
 const worker = {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const url = new URL(request.url);
-    const { pathname } = url;
-    // Cloudflare Access returns staff to the URL that triggered sign-in; when that was the app's in-page data fetch
-    // (/admin/…/index.txt?_rsc=…), the browser would show raw data. Send page loads of those to the page itself.
-    if (request.headers.get("Sec-Fetch-Mode") === "navigate" && (pathname.endsWith("/index.txt") || url.searchParams.has("_rsc"))) {
-      return Response.redirect(`${url.origin}${pathname.replace(/index\.txt$/, "")}`, 302);
-    }
+    const { pathname } = new URL(request.url);
     for (const r of ROUTES) {
       const m = pathname.match(r.path);
       if (!m) continue;

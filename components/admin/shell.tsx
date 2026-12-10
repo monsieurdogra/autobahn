@@ -45,9 +45,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const [menu, setMenu] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  // live: Cloudflare Access has already signed them in. Demo: the demo sign-in page.
+  // live: signed in with the session cookie; signed out goes to the sign-in page. Demo: the demo sign-in.
   useEffect(() => {
-    if (meta.mode === "live") return setUser(meta.user ?? "Staff");
+    if (meta.mode === "live") return setUser(meta.user ?? "Signed in");
+    if (meta.mode === "signed-out") { router.replace("/admin/"); return; }
     if (meta.mode !== "demo") return;
     const u = sessionStorage.getItem(SESSION);
     if (!u) router.replace("/admin/");
@@ -60,14 +61,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(t);
   }, [toast]);
 
-  if (meta.mode === "signed-out" || meta.mode === "error") {
+  if (meta.mode === "error") {
     return (
       <div className="grid min-h-screen place-items-center bg-[#f5f5f6] p-6 text-center">
         <div>
           <Logo />
-          <p className="mt-6 text-[18px] font-bold">{meta.mode === "signed-out" ? "Your sign-in has ended." : "The dashboard couldn't load."}</p>
-          <p className="mt-2 text-[14px] text-[#6b6b73]">{meta.error ?? "Sign in again to carry on."}</p>
-          <a href="/admin/dashboard/" className="mt-6 inline-flex h-11 items-center rounded-lg bg-[#d42a2f] px-5 text-[14px] font-semibold text-white">{meta.mode === "signed-out" ? "Sign in" : "Try again"}</a>
+          <p className="mt-6 text-[18px] font-bold">The dashboard couldn&apos;t load.</p>
+          <p className="mt-2 text-[14px] text-[#6b6b73]">{meta.error ?? "Refresh to try again."}</p>
+          <a href="/admin/dashboard/" className="mt-6 inline-flex h-11 items-center rounded-lg bg-[#d42a2f] px-5 text-[14px] font-semibold text-white">Try again</a>
         </div>
       </div>
     );
@@ -103,7 +104,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <p className="truncate text-[13px] font-medium">{user}</p>
         <div className="mt-3 flex gap-2">
           <Link href="/" className="flex-1 rounded-lg border border-white/15 px-3 py-2 text-center text-[13px] text-white/80 hover:border-white/40">View site</Link>
-          <button onClick={() => { if (live) { location.href = "/cdn-cgi/access/logout"; return; } sessionStorage.removeItem(SESSION); router.replace("/admin/"); }}
+          <button onClick={() => { if (live) { void fetch("/api/logout", { method: "POST" }).finally(() => location.replace("/admin/")); return; } sessionStorage.removeItem(SESSION); router.replace("/admin/"); }}
             className="flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 text-[13px] text-white/80 hover:border-white/40"><LogoutIcon size={15} />Log out</button>
         </div>
       </div>

@@ -8,7 +8,7 @@ import {
 } from "@/components/shared/icons";
 import { type Vehicle, type VehicleStatus, SEGMENTS, SESSION, VEHICLE_STATUS, fmtDate, useAdmin } from "@/lib/admin-data";
 import { toWebp } from "@/lib/resize";
-import { AdminLogo, useToast } from "./shell";
+import { useToast } from "./shell";
 import { Empty, Field, PageHead, StatusSelect, Tabs, btnLine, btnRed, card, inr, input } from "./ui";
 
 // ---------------------------------------------------------------- sign in
@@ -16,40 +16,84 @@ import { Empty, Field, PageHead, StatusSelect, Tabs, btnLine, btnRed, card, inr,
 export function SignIn() {
   const router = useRouter();
   const { meta } = useAdmin();
-  // with a backend, Cloudflare Access does the sign-in (a one-time code by email) before this page loads:
-  // the password form below is only for the demo that runs without one
-  useEffect(() => { if (meta.mode !== "loading" && meta.mode !== "demo") router.replace("/admin/dashboard/"); }, [meta.mode, router]);
+  useEffect(() => { if (meta.mode === "live") router.replace("/admin/dashboard/"); }, [meta.mode, router]);
+  // live, signed out: has the login been created yet? If not, this page creates it.
+  const [ready, setReady] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (meta.mode !== "signed-out" && meta.mode !== "error") return;
+    void fetch("/api/login", { cache: "no-store" }).then((r) => r.json()).then((j) => setReady(!!j.ready)).catch(() => setReady(true));
+  }, [meta.mode]);
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
   const [err, setErr] = useState("");
-  if (meta.mode !== "demo") return <main className="min-h-screen bg-[#f5f5f6]" />;
+  const [busy, setBusy] = useState(false);
+  const demo = meta.mode === "demo";
+  if (meta.mode === "loading" || meta.mode === "live" || (!demo && ready === null)) return <main className="min-h-screen bg-[#0b0b0c]" />;
+  const setup = !demo && ready === false;
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!/\S+@\S+\.\S+/.test(email) || !pw) return setErr("Enter your email and password.");
+    if (demo) {
+      if (pw.length < 4) return setErr("Demo: any password of four or more characters.");
+      sessionStorage.setItem(SESSION, email);
+      return router.push("/admin/dashboard/");
+    }
+    if (setup && pw.length < 8) return setErr("Use a password of at least 8 characters.");
+    if (setup && pw !== pw2) return setErr("The two passwords don't match.");
+    setBusy(true); setErr("");
+    try {
+      const r = await fetch(setup ? "/api/setup" : "/api/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password: pw }) });
+      if (r.ok) { location.replace("/admin/dashboard/"); return; }
+      setErr((await r.json().catch(() => null))?.error ?? "Couldn't sign in. Try again.");
+    } catch {
+      setErr("Couldn't reach the server. Check your connection and try again.");
+    }
+    setBusy(false);
+  }
+
+  const field = "h-12 w-full rounded-xl border border-white/12 bg-white/[0.04] px-4 text-[15px] text-white outline-none transition placeholder:text-white/30 focus:border-white/45 focus:bg-white/[0.07]";
   return (
-    <main className="grid min-h-screen bg-[#f5f5f6] lg:grid-cols-2">
-      <div className="relative hidden overflow-hidden bg-[#0b0b0c] lg:block">
+    <main className="grid min-h-screen bg-[#0b0b0c] text-white lg:grid-cols-[1.1fr_1fr]">
+      <div className="relative hidden overflow-hidden lg:block">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/stock/m4-1400.webp" alt="" className="absolute inset-0 h-full w-full object-cover opacity-80" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent" />
-        <div className="absolute inset-x-12 bottom-12 text-white">
-          <AdminLogo light />
-          <p className="mt-6 max-w-sm text-[22px] font-bold leading-snug">Inventory, leads, reviews and the website assistant, in one place.</p>
-        </div>
+        <img src="/stock/m4-1400.webp" alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,transparent_55%,#0b0b0c),linear-gradient(0deg,rgba(0,0,0,.75),transparent_45%)]" />
+        <p className="absolute bottom-12 left-12 max-w-sm text-[22px] font-bold leading-snug">Stock, leads, reviews and the website, in one place.</p>
       </div>
-      <div className="grid place-items-center px-5 py-16">
-        <form className="w-full max-w-[380px]" onSubmit={(e) => {
-          e.preventDefault();
-          if (!/\S+@\S+\.\S+/.test(email) || pw.length < 4) return setErr("Enter your email and password.");
-          sessionStorage.setItem(SESSION, email);
-          router.push("/admin/dashboard/");
-        }}>
-          <div className="lg:hidden"><AdminLogo /></div>
-          <h1 className="mt-8 text-[30px] font-extrabold tracking-[-0.02em] lg:mt-0">Sign in</h1>
-          <p className="mt-2 text-[14px] text-[#6b6b73]">Demo: any email and a password of four or more characters will do.</p>
+      <div className="grid place-items-center px-6 py-16">
+        <form onSubmit={submit} className="w-full max-w-[380px]" noValidate>
+          <span className="flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/logo-160.webp" alt="" width={160} height={160} className="h-12 w-12 rounded-[3px]" />
+            <span className="flex flex-col">
+              <span className="text-[22px] font-bold leading-none tracking-[-0.02em]">autobahn</span>
+              <span className="mt-1.5 border-t border-[#7a1a1c] pt-1.5 text-[10px] font-semibold uppercase leading-none tracking-[0.28em] text-[#b3262b]">Cars &amp; Wheels</span>
+            </span>
+          </span>
+          <h1 className="mt-12 text-[32px] font-extrabold tracking-[-0.02em]">{setup ? "Create your login" : "Sign in"}</h1>
+          <p className="mt-2 text-[14px] leading-relaxed text-white/55">
+            {demo ? "Demo (no backend): any email and a password of four or more characters." : setup ? "Choose the email and password for the dashboard. You can change them later in Settings." : "Dashboard for the Autobahn team."}
+          </p>
           <div className="mt-8 grid gap-4">
-            <Field label="Email">{(id) => <input id={id} type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={input} placeholder="you@autobahncars.in" />}</Field>
-            <Field label="Password">{(id) => <input id={id} type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} className={input} />}</Field>
-            {err && <p className="text-[13px] font-medium text-[#b4232a]">{err}</p>}
-            <button className={`${btnRed} mt-2 h-12 w-full`}>Sign in <ArrowRight size={16} /></button>
+            <label className="grid gap-2 text-[13px] font-medium text-white/70">Email
+              <input type="email" autoComplete="username" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} className={field} placeholder="you@example.com" />
+            </label>
+            <label className="grid gap-2 text-[13px] font-medium text-white/70">Password
+              <input type="password" autoComplete={setup ? "new-password" : "current-password"} value={pw} onChange={(e) => setPw(e.target.value)} className={field} placeholder={setup ? "At least 8 characters" : undefined} />
+            </label>
+            {setup && (
+              <label className="grid gap-2 text-[13px] font-medium text-white/70">Password again
+                <input type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} className={field} />
+              </label>
+            )}
+            {err && <p role="alert" className="rounded-lg bg-[#d42a2f]/15 px-3 py-2.5 text-[13px] font-medium text-[#ff8a8d]">{err}</p>}
+            <button disabled={busy} className="mt-2 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#d42a2f] text-[15px] font-semibold transition hover:bg-[#bd2328] disabled:opacity-60">
+              {busy ? "One moment…" : <>{setup ? "Create login" : "Sign in"} <ArrowRight size={16} /></>}
+            </button>
           </div>
+          <Link href="/" className="mt-10 inline-flex items-center gap-1.5 text-[13px] text-white/45 transition hover:text-white"><ArrowLeft size={14} /> autobahncars.in</Link>
         </form>
       </div>
     </main>

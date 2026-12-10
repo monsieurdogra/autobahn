@@ -121,6 +121,7 @@ type Coll = keyof typeof COLLECTIONS;
 
 export type Meta = {
   mode: "loading" | "live" | "demo" | "signed-out" | "error";
+  /** The signed-in email. */
   user?: string;
   /** Publish is set up (the Pages deploy hook). */
   deploy?: boolean;
