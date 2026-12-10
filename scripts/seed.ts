@@ -19,7 +19,7 @@ const rec = (kind: string, id: string, data: unknown) =>
 const vehicles = cars.map((c) => ({
   id: c.slug, brand: c.brand, model: c.model, variant: c.variant, year: c.year, regYear: c.year, price: c.price, km: c.km,
   fuel: c.fuel, transmission: c.transmission, body: c.body, seats: c.seats, owners: c.owners, colour: c.colour ?? "", regState: c.regState,
-  status: c.status === "reserved" ? "Reserved" : "Available", segment: c.luxury ? "Luxury" : "Standard premium", featured: c.featured,
+  status: c.status === "reserved" ? "Reserved" : "Available", featured: c.featured,
   needsReview: false, engine: "", power: "", torque: "", description: "", features: [],
   photos: Array.from({ length: c.photos }, (_, k) => `/cars/${c.slug}/${k}.webp`), addedAt: c.addedAt,
 }));

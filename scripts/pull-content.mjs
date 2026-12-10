@@ -8,6 +8,9 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import sharp from "sharp";
 
+// Luxury on the website (the Luxury filter) comes from the brand, the same list the dashboard uses.
+const LUXURY = new Set(JSON.parse(readFileSync(new URL("../lib/car-catalog.json", import.meta.url), "utf8")).luxury);
+
 const url = process.env.CONTENT_URL;
 const file = (p) => new URL(`../${p}`, import.meta.url);
 if (!url) {
@@ -33,7 +36,7 @@ for (const v of vehicles) {
     slug: v.id, brand: v.brand, model: v.model, variant: v.variant ?? "", name: `${v.brand} ${v.model}`,
     year: +v.year, price: +v.price, km: +v.km, fuel: v.fuel, transmission: v.transmission === "Manual" ? "Manual" : "Automatic",
     body: v.body, owners: +v.owners || 1, colour: v.colour || null, seats: +v.seats || 5, regState: v.regState || "",
-    status: v.status === "Reserved" ? "reserved" : "available", featured: !!v.featured, luxury: v.segment === "Luxury",
+    status: v.status === "Reserved" ? "reserved" : "available", featured: !!v.featured, luxury: LUXURY.has(v.brand),
     addedAt: v.addedAt, photos: v.photos.length,
     // the big "hero" photos are kept while the car still opens on its original cover
     hero: old && v.photos[0] === `/cars/${v.id}/0.webp` ? old.hero : 0,

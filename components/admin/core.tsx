@@ -6,7 +6,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft, ArrowRight, CalendarIcon, CopyIcon, InboxIcon, PencilIcon, PlusIcon, SearchIcon, StarIcon, TagIcon, TrashIcon, UploadIcon, XIcon, BotIcon,
 } from "@/components/shared/icons";
-import { type Vehicle, type VehicleStatus, SEGMENTS, SESSION, VEHICLE_STATUS, fmtDate, useAdmin } from "@/lib/admin-data";
+import CATALOG from "@/lib/car-catalog.json";
+import { type Vehicle, type VehicleStatus, SESSION, VEHICLE_STATUS, fmtDate, useAdmin } from "@/lib/admin-data";
 import { toWebp } from "@/lib/resize";
 import { useToast } from "./shell";
 import { Empty, Field, PageHead, StatusSelect, Tabs, btnLine, btnRed, card, inr, input } from "./ui";
@@ -197,7 +198,7 @@ export function Inventory() {
 
   return (
     <>
-      <PageHead title="Vehicles" sub="Everything on the website. Status, segment and featured change here; open a car to edit the rest.">
+      <PageHead title="Vehicles" sub="Everything on the website. Status and featured change here; open a car to edit the rest.">
         <Link href="/admin/import/" className={btnLine}><UploadIcon size={16} />Import CarTrade stock</Link>
         <Link href="/admin/inventory/edit/?id=new" className={btnRed}><PlusIcon size={16} />Add vehicle</Link>
       </PageHead>
@@ -217,7 +218,7 @@ export function Inventory() {
         <div className={`${card} mt-4 overflow-x-auto`}>
           <table className="w-full min-w-[880px] text-left text-[14px]">
             <thead className="border-b border-[#e6e6e9] text-[12px] font-semibold text-[#6b6b73]">
-              <tr><th className="px-4 py-3">Vehicle</th><th className="px-3">Price</th><th className="px-3">Kilometres</th><th className="px-3">Status</th><th className="px-3">Segment</th><th className="px-3 text-center">Featured</th><th className="px-4 text-right">Actions</th></tr>
+              <tr><th className="px-4 py-3">Vehicle</th><th className="px-3">Price</th><th className="px-3">Kilometres</th><th className="px-3">Status</th><th className="px-3 text-center">Featured</th><th className="px-4 text-right">Actions</th></tr>
             </thead>
             <tbody>
               {list.map((v) => (
@@ -235,7 +236,6 @@ export function Inventory() {
                   <td className="px-3 font-bold tnum text-[#d42a2f]">{inr(v.price)}</td>
                   <td className="px-3 tnum">{v.km.toLocaleString("en-IN")} km</td>
                   <td className="px-3"><StatusSelect label={`Status of ${v.model}`} value={v.status} options={VEHICLE_STATUS} onChange={(s) => { set(v.id, { status: s }); toast(`${v.model}: ${s}`); }} /></td>
-                  <td className="px-3"><StatusSelect label={`Segment of ${v.model}`} value={v.segment} options={SEGMENTS} onChange={(s) => set(v.id, { segment: s })} /></td>
                   <td className="px-3 text-center">
                     <button onClick={() => set(v.id, { featured: !v.featured })} aria-pressed={v.featured} aria-label={`Feature ${v.model}`}
                       className={`grid h-8 w-8 place-items-center rounded-lg transition ${v.featured ? "bg-[#d42a2f] text-white" : "text-[#b5b5bc] hover:text-[#d42a2f]"}`}><StarIcon size={16} /></button>
@@ -269,9 +269,52 @@ export function carSlug(v: Pick<Vehicle, "year" | "brand" | "model" | "variant">
   return slug;
 }
 
+/** Brands and their models for the form (lib/car-catalog.json); "Other" lets staff type one that isn't listed. */
+const MODELS: Record<string, string[]> = CATALOG.brands;
+const BRANDS = Object.keys(MODELS).sort((a, b) => a.localeCompare(b));
+const OTHER = "__other";
+
+function BrandModel({ v, set, stock }: { v: Vehicle; set: (p: Partial<Vehicle>) => void; stock: Vehicle[] }) {
+  const [otherBrand, setOtherBrand] = useState(false);
+  const [otherModel, setOtherModel] = useState(false);
+  const listedBrand = BRANDS.includes(v.brand);
+  const typedBrand = otherBrand || (!!v.brand && !listedBrand);
+  // the brand's models, plus any already in stock under that brand
+  const models = [...new Set([...(MODELS[v.brand] ?? []), ...stock.filter((x) => x.brand === v.brand).map((x) => x.model)])].filter(Boolean).sort((a, b) => a.localeCompare(b));
+  const typedModel = typedBrand || otherModel || (!!v.model && !models.includes(v.model));
+  return (
+    <>
+      <Field label="Brand">{(fid) => (
+        <>
+          <select id={fid} value={typedBrand ? OTHER : v.brand} className={input}
+            onChange={(e) => { const b = e.target.value; setOtherModel(false); if (b === OTHER) { setOtherBrand(true); set({ brand: "", model: "" }); } else { setOtherBrand(false); set({ brand: b, model: "" }); } }}>
+            <option value="" disabled>Choose a brand</option>
+            {BRANDS.map((b) => <option key={b}>{b}</option>)}
+            <option value={OTHER}>Other (type it)</option>
+          </select>
+          {typedBrand && <input autoFocus={otherBrand} value={v.brand} onChange={(e) => set({ brand: e.target.value })} placeholder="Brand name" aria-label="Brand name" className={`${input} mt-2`} />}
+        </>
+      )}</Field>
+      <Field label="Model">{(fid) => typedBrand ? (
+        <input id={fid} value={v.model} onChange={(e) => set({ model: e.target.value })} placeholder="Model name" className={input} />
+      ) : (
+        <>
+          <select id={fid} value={typedModel ? OTHER : v.model} disabled={!v.brand} className={`${input} disabled:bg-[#f5f5f6] disabled:text-[#9b9ba3]`}
+            onChange={(e) => { const m = e.target.value; if (m === OTHER) { setOtherModel(true); set({ model: "" }); } else { setOtherModel(false); set({ model: m }); } }}>
+            <option value="" disabled>{v.brand ? "Choose a model" : "Choose a brand first"}</option>
+            {models.map((m) => <option key={m}>{m}</option>)}
+            {v.brand && <option value={OTHER}>Other (type it)</option>}
+          </select>
+          {typedModel && <input autoFocus={otherModel} value={v.model} onChange={(e) => set({ model: e.target.value })} placeholder="Model name" aria-label="Model name" className={`${input} mt-2`} />}
+        </>
+      )}</Field>
+    </>
+  );
+}
+
 const blank = (): Vehicle => ({
   id: `new-${Date.now()}`, brand: "", model: "", variant: "", year: 2022, regYear: 2022, price: 0, km: 0, fuel: "Petrol", transmission: "Manual", body: "Sedan",
-  seats: 5, owners: 1, colour: "", regState: "KA", status: "Coming soon", segment: "Standard premium", featured: false, needsReview: false,
+  seats: 5, owners: 1, colour: "", regState: "KA", status: "Coming soon", featured: false, needsReview: false,
   engine: "", power: "", torque: "", description: "", features: [], photos: [], addedAt: new Date().toISOString(),
 });
 
@@ -345,12 +388,11 @@ export function EditVehicle() {
         <section className={section}>
           <h2 className={h}>Basics</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {txt("brand", "Brand")}{txt("model", "Model")}{txt("variant", "Variant")}
+            <BrandModel v={v} set={set} stock={state.vehicles} />{txt("variant", "Variant")}
             {txt("year", "Manufacturing year", { num: true })}{txt("regYear", "Registration year", { num: true })}{txt("price", "Price (₹)", { num: true, hint: v.price ? inr(v.price) : undefined })}
             {txt("km", "Kilometres", { num: true })}{sel("fuel", "Fuel", ["Petrol", "Diesel", "Electric", "CNG", "Hybrid"])}{sel("transmission", "Transmission", ["Manual", "Automatic"])}
             {sel("body", "Body type", ["Hatchback", "Sedan", "SUV", "MPV"])}{txt("seats", "Seats", { num: true })}{txt("owners", "Owners", { num: true })}
             {txt("colour", "Colour")}{txt("regState", "Registration state")}{sel("status", "Status", VEHICLE_STATUS)}
-            {sel("segment", "Segment", SEGMENTS)}
           </div>
         </section>
         <section className={section}>

@@ -20,6 +20,7 @@ import { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
+import CATALOG from "../lib/car-catalog.json";
 
 const ROOT = path.resolve(__dirname, "..");
 const SITE = "https://autobahncars.in";
@@ -55,7 +56,7 @@ const BRAND: Record<string, string> = {
   "škoda": "Skoda", "skoda": "Skoda", "morris garage": "MG", "morris garages": "MG",
   "bmw": "BMW", "mini": "MINI", "kia": "Kia",
 };
-const LUXURY = new Set(["Mercedes-Benz", "BMW", "Audi", "Land Rover", "Jaguar", "Volvo", "Lexus", "MINI"]);
+const LUXURY = new Set(CATALOG.luxury);
 
 // Per-listing fixes where the original fields are messy or wrong. Keyed by original slug.
 const FIX: Record<string, Partial<{ brand: string; model: string; variant: string; price: number }>> = {

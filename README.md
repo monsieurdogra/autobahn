@@ -150,6 +150,7 @@ Each event carries `page_type` (home, list, car, sell, compare, visit, other), `
 - `data/raw/vehicles.json` — untouched snapshot of the API (kept out of git: internal fields)
 - `data/cars.json` — cleaned cars the app reads
 - `data/report.md` — **every change made, and questions for the client** (duplicate listings with different prices, a ₹87.5 L Polo, etc.)
+- `lib/car-catalog.json` — the brands and models in the dashboard's Brand and Model dropdowns (staff pick "Other" to type one that's missing; add it here to list it), and the brands the website tags Luxury
 - `data/redirects.json` — old URL slug → new slug (used by `scripts/redirects.mjs`)
 - `public/cars/<slug>/` — up to 9 photos per car (800px + 480px webp); `hero-*.webp` for the 8 cars in `~/Desktop/autobahn-photos.json`
 - `public/og/<slug>.jpg` — 1200×630 link-preview image per car

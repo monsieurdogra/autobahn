@@ -17,12 +17,11 @@ import { REVIEWS, SITE } from "./site";
 
 export const VEHICLE_STATUS = ["Available", "Reserved", "Sold", "Coming soon", "Archived"] as const;
 export type VehicleStatus = (typeof VEHICLE_STATUS)[number];
-export const SEGMENTS = ["Luxury", "Standard premium"] as const;
 
 export type Vehicle = {
   id: string; brand: string; model: string; variant: string; year: number; regYear: number; price: number; km: number;
   fuel: string; transmission: string; body: string; seats: number; owners: number; colour: string; regState: string;
-  status: VehicleStatus; segment: (typeof SEGMENTS)[number]; featured: boolean; needsReview: boolean;
+  status: VehicleStatus; featured: boolean; needsReview: boolean;
   engine: string; power: string; torque: string; description: string; features: string[];
   photos: string[]; // served paths or object URLs; the first is the cover
   addedAt: string;
@@ -57,7 +56,7 @@ const seedVehicles = (): Vehicle[] =>
   cars.map((c, i) => ({
     id: c.slug, brand: c.brand, model: c.model, variant: c.variant, year: c.year, regYear: c.year, price: c.price, km: c.km,
     fuel: c.fuel, transmission: c.transmission, body: c.body, seats: c.seats, owners: c.owners, colour: c.colour ?? "", regState: c.regState,
-    status: c.status === "reserved" ? "Reserved" : "Available", segment: c.luxury ? "Luxury" : "Standard premium", featured: c.featured,
+    status: c.status === "reserved" ? "Reserved" : "Available", featured: c.featured,
     needsReview: i % 23 === 7, engine: "", power: "", torque: "", description: "", features: [],
     photos: Array.from({ length: c.photos }, (_, k) => `/cars/${c.slug}/${k}.webp`), addedAt: c.addedAt,
   }));
