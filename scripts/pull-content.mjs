@@ -1,5 +1,5 @@
 /*
- * Runs before every build. With CONTENT_URL set (the live site's /api/content, on Cloudflare Pages), it rewrites
+ * Runs before every build. With CONTENT_URL set (the live site's /api/content, set as a build variable on the Worker), it rewrites
  * data/cars.json, data/faqs.json, data/reviews.json and data/settings.json from the dashboard, and makes a
  * link-preview image for any new car. Without it (local builds) the committed files are used.
  * If CONTENT_URL is set but can't be read, the build stops: the live site keeps its last version instead of
@@ -58,8 +58,10 @@ for (const v of vehicles) {
 }
 cars.sort((a, b) => b.addedAt.localeCompare(a.addedAt) || b.price - a.price);
 
-// Home shows three reviews: the featured ones first. The first sentence is the quote; the rest is the body.
-const site = [...reviews].sort((a, b) => Number(b.featured) - Number(a.featured)).slice(0, 3).map((r) => {
+// Home shows three reviews: the featured ones first, then oldest first (ids are rv<n>, n growing), so the order
+// doesn't depend on the database's. The first sentence is the quote; the rest is the body.
+const age = (r) => Number(String(r.id).match(/\d+/)?.[0] ?? 0);
+const site = [...reviews].sort((a, b) => Number(b.featured) - Number(a.featured) || age(a) - age(b)).slice(0, 3).map((r) => {
   const [short, ...rest] = r.text.trim().split(/(?<=[.!?])\s+/);
   return { name: r.name, car: r.car || null, short, body: rest.join(" ") };
 });

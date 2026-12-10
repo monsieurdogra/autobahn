@@ -62,7 +62,7 @@ export function CompareSection() {
     <section className={sec}>
       <div className="wrap">
         <SectionHead title="Compare cars" />
-        <div className="mt-8"><CompareVs pairs={comparePairSlugs(3)} /></div>
+        <div className="mt-8"><CompareVs initial={comparePairSlugs(1)[0]} pairs={comparePairSlugs(3, 1)} /></div>
       </div>
     </section>
   );

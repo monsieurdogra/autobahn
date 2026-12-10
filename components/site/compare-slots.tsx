@@ -12,9 +12,9 @@ import { CarPicker } from "./picker";
 
 type Pair = [Car | null, Car | null];
 
-function useCompare() {
+function useCompare(initial?: [string, string]) {
   const router = useRouter();
-  const [cars, setCars] = useState<Pair>([null, null]);
+  const [cars, setCars] = useState<Pair>(() => (initial ? [getCar(initial[0]) ?? null, getCar(initial[1]) ?? null] : [null, null]));
   const [slot, setSlot] = useState<number | null>(null);
   const set = (i: number, c: Car | null) => setCars((l) => l.map((x, j) => (j === i ? c : x)) as Pair);
   const [a, b] = cars;
@@ -32,9 +32,12 @@ const chooseLabel = (i: number) => (i === 0 ? "Choose a car" : "Choose another c
 
 const QUICK_ROWS = COMPARE_ROWS.filter((r) => ["Price", "Year", "Kilometres", "Fuel", "Gearbox", "Ownership"].includes(r.k));
 
-/** Compare on the home page: two photo tiles with VS between them, and the key rows filling in as you pick. */
-export function CompareVs({ pairs }: { pairs: [string, string][] }) {
-  const { cars, a, b, ready, set, open, go, fill, picker } = useCompare();
+/**
+ * Compare on the home page: two photo tiles with VS between them, and the key rows filling in as you pick.
+ * `initial` starts it on a pair, so the rows aren't empty dashes; the visitor can swap either car.
+ */
+export function CompareVs({ pairs, initial }: { pairs: [string, string][]; initial?: [string, string] }) {
+  const { cars, a, b, ready, set, open, go, fill, picker } = useCompare(initial);
   const list = cars.filter(Boolean) as Car[];
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.15fr_1fr] lg:gap-6">
