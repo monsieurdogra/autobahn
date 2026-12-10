@@ -21,7 +21,7 @@ const TABS = [
   { id: "gearbox", label: "Gearbox" },
 ] as const;
 
-/** "Find your dream car" on every home: four tabs of big tiles, each a link to the filtered list. */
+/** "Find your dream car" on the home page: four tabs of big tiles, each a link to the filtered list. */
 export function FinderTabs({ data }: { data: FinderData }) {
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("budget");
   const tile = "surface group flex items-center justify-between gap-4 p-5 transition hover:border-accent hover:bg-soft md:p-6";

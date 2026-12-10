@@ -14,17 +14,22 @@ const BUY = [
 const MORE = [
   { label: "Sell your car", href: "/sell/" },
   { label: "Compare cars", href: "/compare/" },
+  { label: "Finance", href: "/finance/" },
+  { label: "Loan eligibility", href: "/finance/eligibility/" },
+  { label: "Our story", href: "/about/" },
+  { label: "Inspection process", href: "/inspection/" },
+  { label: "Visit us", href: "/visit/" },
 ];
 
-/** Contact, links, address and hours. Same content on every home; colours follow the theme. */
+/** Contact, links, address and hours. */
 export function SiteFooter() {
   const h = "text-[13px] font-semibold text-muted";
   const a = "text-[15px] opacity-85 transition hover:text-accent hover:opacity-100";
   return (
-    <footer id="visit" className="inv">
+    <footer className="inv">
       <div className="wrap grid gap-12 py-16 md:grid-cols-2 md:py-20 lg:grid-cols-[1.5fr_1fr_1fr_1.4fr]">
         <div>
-          <Logo />
+          <Logo className="h-16 w-16" />
           <p className="mt-4 max-w-xs text-[15px] leading-relaxed text-muted">Pre-owned cars in BTM Layout, Bengaluru.</p>
           <div className="mt-6 flex flex-wrap gap-2">
             <a href={waGeneral()} target="_blank" rel="noopener" className="inline-flex h-11 items-center gap-2 rounded-full bg-wa px-4 text-[14px] font-semibold text-white transition hover:brightness-110"><WhatsAppIcon size={17} /> WhatsApp</a>

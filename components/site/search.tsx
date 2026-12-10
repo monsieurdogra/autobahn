@@ -12,6 +12,7 @@ import { SITE } from "@/lib/site";
 import { parseSearch } from "@/lib/parse-search";
 import { QUICK, buyHref } from "@/lib/links";
 import { filterCars, sortCars, summary } from "@/lib/query";
+import { track } from "@/lib/analytics";
 
 
 /**
@@ -41,6 +42,7 @@ export function SiteSearch({ tone = "light", size = "md", autoFocus, onDone, cla
 
   const go = (href: string) => { setOpen(false); setText(""); onDone?.(); router.push(href); };
   const submit = () => {
+    if (text.trim()) track("search", { search_term: text.trim().slice(0, 80) });
     if (hi >= 0 && top[hi]) return go(`/buy/${top[hi].slug}/`);
     go(buyHref(text.trim() ? filters : {}));
   };

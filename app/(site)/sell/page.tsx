@@ -1,6 +1,7 @@
 import { SellValuation } from "@/components/shared/sell-valuation";
+import { PAGES, pageMeta } from "@/lib/seo";
 
-export const metadata = { title: "Sell your car" };
+export const metadata = pageMeta({ ...PAGES.sell, path: "/sell/" });
 
 /** Copy and fields follow the live site's Sell Your Car page. */
 export default function SellPage() {

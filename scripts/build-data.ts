@@ -1,5 +1,5 @@
 /**
- * Builds the cleaned inventory snapshot the prototypes read.
+ * Builds the cleaned inventory snapshot the site started from (the original import from the old site).
  *
  *   npx tsx scripts/build-data.ts            (uses cached raw JSON + images if present)
  *   npx tsx scripts/build-data.ts --refresh  (re-fetches the live API)
@@ -12,7 +12,7 @@
  *   data/cars.json              cleaned cars, used by the app
  *   data/redirects.json         old slug -> new slug (incl. merged duplicates)
  *   data/report.md              everything that was changed or needs the client's confirmation
- *   public/cars/<slug>/<n>.webp (800w) and <n>-sm.webp (480w); hero-<n>.webp (1600w) + hero-<n>-md.webp (800w) where available
+ *   public/cars/<slug>/<n>.webp (800w) and <n>-sm.webp (480w); hero-<n>.webp (1600w) where available
  *   public/og/<slug>.jpg        1200x630 WhatsApp / link-preview image
  */
 import fs from "node:fs/promises";
@@ -252,9 +252,6 @@ async function main() {
       const out = path.join(dir, `hero-${h}.webp`);
       const buf = Buffer.from(b64.split(",")[1], "base64");
       if (!existsSync(out)) await sharp(buf).webp({ quality: 80 }).toFile(out);
-      // 800px copy for phones
-      const md = path.join(dir, `hero-${h}-md.webp`);
-      if (!existsSync(md)) await sharp(buf).resize({ width: 800 }).webp({ quality: 74 }).toFile(md);
       h++;
     }
     car.hero = h;

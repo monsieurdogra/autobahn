@@ -10,7 +10,7 @@ import { Field, PageHead, Toggle, btnLine, btnRed, card, inr, input } from "./ui
 
 type Change = { kind: "New" | "Price" | "Kilometres" | "Sold"; v: Vehicle; from?: number; to?: number };
 
-/** The prototype reads no file: it shows the kind of preview a real CarTrade stock report would produce. */
+/** Demo only (hidden when live): reads no file, it shows the kind of preview a CarTrade stock report would produce. */
 function previewFor(vs: Vehicle[]): Change[] {
   const avail = vs.filter((v) => v.status === "Available");
   const at = (n: number) => avail[(n * 11) % avail.length];
@@ -272,7 +272,7 @@ export function AssistantPage() {
               ))}
             </ul>
           </section>
-          <a href="/home-1/" target="_blank" rel="noopener" className={`${box} flex items-center gap-3 transition hover:border-[#d42a2f]`}>
+          <a href="/" target="_blank" rel="noopener" className={`${box} flex items-center gap-3 transition hover:border-[#d42a2f]`}>
             <BotIcon size={18} className="text-[#d42a2f]" />
             <p className="text-[13px] text-[#3a3a40]">Try it on the website: tap the red chat button on any page.</p>
           </a>

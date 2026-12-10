@@ -4,19 +4,20 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
 import {
-  BotIcon, CalendarIcon, CameraIcon, CarIcon, CheckIcon, CogIcon, GridIcon, InboxIcon, LogoutIcon, MenuIcon, StarIcon, TagIcon, UploadIcon, XIcon,
+  BotIcon, CalendarIcon, CameraIcon, CarIcon, CheckIcon, CogIcon, GridIcon, InboxIcon, InfoIcon, LogoutIcon, MenuIcon, QuoteIcon, StarIcon, TagIcon, UploadIcon, XIcon,
 } from "@/components/shared/icons";
 import { SESSION, useAdmin } from "@/lib/admin-data";
 
 export const NAV = [
   { href: "/admin/dashboard/", label: "Dashboard", icon: GridIcon },
   { href: "/admin/inventory/", label: "Inventory", icon: CarIcon },
-  { href: "/admin/import/", label: "Import", icon: UploadIcon },
-  { href: "/admin/photos/", label: "Photo import", icon: CameraIcon },
+  { href: "/admin/import/", label: "Import", icon: UploadIcon, demo: true },
+  { href: "/admin/photos/", label: "Photo import", icon: CameraIcon, demo: true },
   { href: "/admin/test-drives/", label: "Test drives", icon: CalendarIcon },
   { href: "/admin/sell-leads/", label: "Sell leads", icon: TagIcon },
   { href: "/admin/enquiries/", label: "Enquiries", icon: InboxIcon },
   { href: "/admin/reviews/", label: "Reviews", icon: StarIcon },
+  { href: "/admin/faqs/", label: "FAQs", icon: QuoteIcon },
   { href: "/admin/settings/", label: "Settings", icon: CogIcon },
   { href: "/admin/assistant/", label: "AI assistant", icon: BotIcon },
 ];
@@ -27,8 +28,8 @@ export const useToast = () => useContext(Toast);
 function Logo({ light }: { light?: boolean }) {
   return (
     <span className="flex items-center gap-2.5">
-      <span className="h-6 w-[5px] skew-x-[-14deg] rounded-[1px] bg-[#d42a2f]" />
-      <span className={`text-[17px] font-extrabold tracking-[-0.01em] ${light ? "text-white" : ""}`}>AUTOBAHN</span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/logo-160.webp" alt="Autobahn Cars" width={160} height={160} className="h-9 w-9 rounded-[3px]" />
       <span className={`text-[10px] font-semibold tracking-[0.3em] ${light ? "text-white/50" : "text-[#6b6b73]"}`}>ADMIN</span>
     </span>
   );
@@ -39,16 +40,19 @@ export { Logo as AdminLogo };
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
-  const { state } = useAdmin();
+  const { state, meta, publish, clearError } = useAdmin();
   const [user, setUser] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
+  // live: Cloudflare Access has already signed them in. Demo: the demo sign-in page.
   useEffect(() => {
+    if (meta.mode === "live") return setUser(meta.user ?? "Staff");
+    if (meta.mode !== "demo") return;
     const u = sessionStorage.getItem(SESSION);
     if (!u) router.replace("/admin/");
     else setUser(u);
-  }, [router]);
+  }, [router, meta.mode, meta.user]);
   useEffect(() => setMenu(false), [path]);
   useEffect(() => {
     if (!toast) return;
@@ -56,7 +60,21 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(t);
   }, [toast]);
 
+  if (meta.mode === "signed-out" || meta.mode === "error") {
+    return (
+      <div className="grid min-h-screen place-items-center bg-[#f5f5f6] p-6 text-center">
+        <div>
+          <Logo />
+          <p className="mt-6 text-[18px] font-bold">{meta.mode === "signed-out" ? "Your sign-in has ended." : "The dashboard couldn't load."}</p>
+          <p className="mt-2 text-[14px] text-[#6b6b73]">{meta.error ?? "Sign in again to carry on."}</p>
+          <a href="/admin/dashboard/" className="mt-6 inline-flex h-11 items-center rounded-lg bg-[#d42a2f] px-5 text-[14px] font-semibold text-white">{meta.mode === "signed-out" ? "Sign in" : "Try again"}</a>
+        </div>
+      </div>
+    );
+  }
   if (!user || !state) return <div className="min-h-screen bg-[#f5f5f6]" />;
+  const live = meta.mode === "live";
+  const nav = NAV.filter((n) => !(live && "demo" in n));
 
   const fresh = {
     "/admin/test-drives/": state.drives.filter((d) => d.status === "New").length,
@@ -68,7 +86,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     <nav className="flex h-full flex-col bg-[#0b0b0c] px-3 pb-4 pt-5 text-white">
       <Link href="/admin/dashboard/" className="px-3"><Logo light /></Link>
       <ul className="mt-8 grid gap-0.5">
-        {NAV.map((n) => {
+        {nav.map((n) => {
           const on = path.startsWith(n.href);
           return (
             <li key={n.href}>
@@ -85,7 +103,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <p className="truncate text-[13px] font-medium">{user}</p>
         <div className="mt-3 flex gap-2">
           <Link href="/" className="flex-1 rounded-lg border border-white/15 px-3 py-2 text-center text-[13px] text-white/80 hover:border-white/40">View site</Link>
-          <button onClick={() => { sessionStorage.removeItem(SESSION); router.replace("/admin/"); }}
+          <button onClick={() => { if (live) { location.href = "/cdn-cgi/access/logout"; return; } sessionStorage.removeItem(SESSION); router.replace("/admin/"); }}
             className="flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 text-[13px] text-white/80 hover:border-white/40"><LogoutIcon size={15} />Log out</button>
         </div>
       </div>
@@ -108,7 +126,33 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
         <main className="px-4 pb-16 pt-6 md:px-8 md:pt-8 lg:ml-[248px]">
-          <div className="mx-auto max-w-[1200px]">{children}</div>
+          <div className="mx-auto max-w-[1200px]">
+            {meta.error && (
+              <div role="alert" className="mb-4 flex items-center gap-3 rounded-xl bg-[#fdecec] px-4 py-3 text-[14px] font-medium text-[#b4232a]">
+                <InfoIcon size={17} className="shrink-0" /><span className="flex-1">{meta.error}</span>
+                <button onClick={clearError} aria-label="Dismiss" className="grid h-7 w-7 place-items-center rounded-md hover:bg-white/60"><XIcon size={14} /></button>
+              </div>
+            )}
+            {live && (meta.publishing || meta.publish?.pending) && (
+              <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-[#f2d29b] bg-[#fff8ea] px-4 py-3 text-[14px]">
+                <span className="flex-1 font-medium text-[#7a4a00]">
+                  {meta.publishing ? "Publishing…" : "Changes to cars, reviews, FAQs or contact details aren't on the website yet."}
+                </span>
+                {meta.deploy
+                  ? <button onClick={() => void publish()} disabled={meta.publishing} className="inline-flex h-9 items-center rounded-lg bg-[#d42a2f] px-4 text-[13px] font-semibold text-white disabled:opacity-50">Publish</button>
+                  : <span className="text-[12px] text-[#7a4a00]">Publishing isn&apos;t set up yet.</span>}
+              </div>
+            )}
+            {live && !meta.publish?.pending && !meta.publishing && meta.publish?.publishedBy && meta.publish.publishedAt && Date.now() - Date.parse(meta.publish.publishedAt) < 5 * 60e3 && (
+              <div className="mb-4 rounded-xl border border-[#bfe3cc] bg-[#ecf8f0] px-4 py-3 text-[14px] font-medium text-[#167a3d]">
+                Published. The website updates in about 3 minutes.
+              </div>
+            )}
+            {meta.mode === "demo" && (
+              <p className="mb-4 rounded-xl bg-[#eef0f3] px-4 py-2.5 text-[13px] text-[#3a3a40]">Demo: not connected to the website. Changes stay in this browser, and the leads are made up.</p>
+            )}
+            {children}
+          </div>
         </main>
         {toast && (
           <div role="status" className="fixed bottom-6 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2 rounded-full bg-[#0b0b0c] px-4 py-2.5 text-[14px] font-medium text-white shadow-xl">

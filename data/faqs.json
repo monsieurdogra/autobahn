@@ -1,0 +1,26 @@
+[
+  {
+    "id": "faq1",
+    "q": "Do you help with car loans?",
+    "a": "Yes. We work with preferred lenders to arrange finance on comfortable terms. Tell us the car you like and your down payment, and we'll get an EMI estimate and the loan paperwork started for you.",
+    "order": 0
+  },
+  {
+    "id": "faq2",
+    "q": "Can you sort out insurance for the car?",
+    "a": "Yes. We can transfer the existing policy to your name or arrange a fresh one before delivery, so the car is covered the day you drive it home.",
+    "order": 1
+  },
+  {
+    "id": "faq3",
+    "q": "How does buying a car from you work?",
+    "a": "Pick a car here and check availability on WhatsApp. Visit the showroom for a test drive, any day from 10 am to 8 pm. We share the service and ownership history, help with finance or exchange, and handle the RC transfer before handover.",
+    "order": 2
+  },
+  {
+    "id": "faq4",
+    "q": "Can I trade in my current car?",
+    "a": "Yes. Bring your car in for an evaluation and we'll give you a fair offer. Its value goes straight towards your next car, and we take care of the paperwork.",
+    "order": 3
+  }
+]

@@ -1,19 +1,19 @@
 "use client";
 
 import { useId, useState } from "react";
+import { inr } from "@/lib/finance";
 
-const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
-const num = (s: string) => {
+export const num = (s: string) => {
   const n = parseFloat(s.replace(/[^\d.]/g, ""));
   return Number.isFinite(n) ? n : 0;
 };
-const grouped = (s: string) => {
+export const grouped = (s: string) => {
   const n = num(s);
   return s.trim() === "" ? "" : Math.round(n).toLocaleString("en-IN");
 };
 
 /** A plain number box: type any amount; rupee amounts are grouped the Indian way as you type. */
-function NumberField({ label, value, onChange, prefix, suffix, money, hint }: {
+export function NumberField({ label, value, onChange, prefix, suffix, money, hint }: {
   label: string; value: string; onChange: (v: string) => void; prefix?: string; suffix?: string; money?: boolean; hint?: string;
 }) {
   const id = useId();

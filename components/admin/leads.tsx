@@ -7,6 +7,8 @@ import { useToast } from "./shell";
 import { Empty, Field, PageHead, StatusSelect, Tabs, Toggle, btnLine, btnRed, card, inr, input } from "./ui";
 
 const digits = (p: string) => p.replace(/\D/g, "");
+/** A preferred date from the form: a real date is formatted, anything typed ("Saturday morning") is shown as is. */
+const when = (v: string) => (!v ? "—" : /^\d{4}-\d{2}-\d{2}T/.test(v) ? fmtDate(v) : v);
 function Contact({ phone, email }: { phone: string; email?: string }) {
   const b = "grid h-8 w-8 place-items-center rounded-lg text-[#6b6b73] transition hover:bg-[#f1f1f3] hover:text-[#0b0b0c]";
   return (
@@ -47,9 +49,9 @@ export function TestDrives() {
             <tbody>
               {list.map((d) => (
                 <tr key={d.id} className="border-b border-[#f0f0f2] last:border-0">
-                  <td className="px-4 py-3"><p className="font-semibold">{d.name}</p><p className="text-[12px] text-[#8a8a92]">{d.phone} · {d.email}</p></td>
-                  <td className="max-w-[260px] px-3"><p className="truncate">{d.vehicle}</p></td>
-                  <td className="px-3 text-[13px]">{fmtDate(d.preferred)}</td>
+                  <td className="px-4 py-3"><p className="font-semibold">{d.name}</p><p className="text-[12px] text-[#8a8a92]">{[d.phone, d.email].filter(Boolean).join(" · ")}</p></td>
+                  <td className="max-w-[260px] px-3">{d.slug ? <a href={`/buy/${d.slug}/`} target="_blank" rel="noopener" className="block truncate hover:text-[#d42a2f]">{d.vehicle}</a> : <p className="truncate">{d.vehicle}</p>}</td>
+                  <td className="px-3 text-[13px]">{when(d.preferred)}</td>
                   <td className="px-3 text-[13px] text-[#6b6b73]">{fmtDate(d.submitted)}</td>
                   <td className="px-3"><StatusSelect label={`Status for ${d.name}`} value={d.status} options={DRIVE_STATUS} onChange={(s) => { set(d.id, { status: s }); toast(`${d.name}: ${s}`); }} /></td>
                   <td className="px-4"><span className="flex justify-end"><Contact phone={d.phone} email={d.email} />
@@ -80,11 +82,21 @@ export function SellLeads() {
           <article key={d.id} className={`${card} flex flex-col gap-4 p-4 md:flex-row md:items-center md:p-5`}>
             <div className="min-w-0 flex-1">
               <p className="text-[15px] font-bold">{d.car}</p>
-              <p className="mt-1 text-[13px] text-[#6b6b73]">{d.km.toLocaleString("en-IN")} km · {d.fuel} · {d.transmission} · {d.owner} owner · Condition: {d.condition}</p>
-              <p className="mt-2 text-[13px]"><span className="font-semibold">{d.name}</span> <span className="text-[#8a8a92]">· {d.phone} · {fmtDate(d.submitted)}</span></p>
+              <p className="mt-1 text-[13px] text-[#6b6b73]">{[`${d.km.toLocaleString("en-IN")} km`, d.fuel, d.transmission, `${d.owner} owner`, `Condition: ${d.condition}`, d.colour, d.regYear && `Registered ${d.regYear}`, d.regNo].filter(Boolean).join(" · ")}</p>
+              <p className="mt-2 text-[13px]"><span className="font-semibold">{d.name}</span> <span className="text-[#8a8a92]">· {[d.phone, d.email, d.city, fmtDate(d.submitted)].filter(Boolean).join(" · ")}</span></p>
+              {!!d.photos?.length && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {d.photos.map((k) => (
+                    <a key={k} href={`/api/admin/photo?key=${encodeURIComponent(k)}`} target="_blank" rel="noopener" className="block overflow-hidden rounded-lg border border-[#e6e6e9]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={`/api/admin/photo?key=${encodeURIComponent(k)}`} alt="Photo from the customer" loading="lazy" className="h-16 w-20 object-cover" />
+                    </a>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="flex items-center gap-4 md:flex-col md:items-end md:gap-2">
-              <p className="text-[13px] text-[#6b6b73]">Expects <span className="text-[17px] font-extrabold text-[#0b0b0c]">{inr(d.expected)}</span></p>
+              <p className="text-[13px] text-[#6b6b73]">{d.expected ? <>Expects <span className="text-[17px] font-extrabold text-[#0b0b0c]">{inr(d.expected)}</span></> : "No price given"}</p>
               <div className="ml-auto flex items-center gap-1 md:ml-0">
                 <StatusSelect label={`Status for ${d.name}`} value={d.status} options={SELL_STATUS} onChange={(s) => { set(d.id, { status: s }); toast(`${d.name}: ${s}`); }} />
                 <Contact phone={d.phone} />
@@ -105,10 +117,10 @@ export function Enquiries() {
   const [tab, setTab] = useState<"All" | (typeof ENQ_STATUS)[number]>("All");
   if (!state) return null;
   const list = state.enquiries.filter((d) => tab === "All" || d.status === tab);
-  const SRC = { Website: "bg-[#eef0f3] text-[#3a3a40]", WhatsApp: "bg-[#e8f6ee] text-[#167a3d]", "AI assistant": "bg-[#fdecec] text-[#b4232a]" };
+  const SRC = { Website: "bg-[#eef0f3] text-[#3a3a40]", WhatsApp: "bg-[#e8f6ee] text-[#167a3d]", "AI assistant": "bg-[#fdecec] text-[#b4232a]", "Loan check": "bg-[#fff4e0] text-[#9a5b00]" };
   return (
     <>
-      <PageHead title="Customer enquiries" sub="Questions from the website, WhatsApp, and chats the AI assistant handed over." />
+      <PageHead title="Customer enquiries" sub="Questions from the website, loan eligibility checks people sent, and chats the AI assistant handed over." />
       <Tabs value={tab} options={["All", ...ENQ_STATUS] as const} onChange={setTab} />
       <div className="mt-4 grid gap-3">
         {list.length ? list.map((d) => (
@@ -124,7 +136,7 @@ export function Enquiries() {
               </span>
             </div>
             {d.vehicle && <p className="mt-1 text-[13px] font-medium text-[#6b6b73]">{d.vehicle}</p>}
-            <p className="mt-2 text-[14px] leading-relaxed">{d.message}</p>
+            <p className="mt-2 whitespace-pre-line text-[14px] leading-relaxed">{d.message}</p>
           </article>
         )) : <Empty>No enquiries.</Empty>}
       </div>
@@ -143,7 +155,7 @@ export function Reviews() {
   const set = (id: string, patch: Partial<AdminState["reviews"][number]>) => update((s) => ({ ...s, reviews: s.reviews.map((r) => (r.id === id ? { ...r, ...patch } : r)) }));
   return (
     <>
-      <PageHead title="Customer reviews" sub="Published reviews show on the website; featured ones lead the reviews section.">
+      <PageHead title="Customer reviews" sub="The website shows three published reviews, featured ones first. Its first sentence is the big quote.">
         <button onClick={() => setAdding(!adding)} className={btnRed}><PlusIcon size={16} />Add review</button>
       </PageHead>
       {adding && (
@@ -177,6 +189,50 @@ export function Reviews() {
             </div>
           </article>
         ))}
+      </div>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- FAQs
+
+/** Questions and answers at the bottom of the home page (and in the chat assistant's replies). */
+export function Faqs() {
+  const { state, update } = useAdmin();
+  const toast = useToast();
+  const [draft, setDraft] = useState<Record<string, { q: string; a: string }>>({});
+  if (!state) return null;
+  const list = state.faqs;
+  const save = (next: AdminState["faqs"]) => update((s) => ({ ...s, faqs: next.map((f, i) => ({ ...f, order: i })) }));
+  const move = (i: number, d: number) => { const j = i + d; if (j < 0 || j >= list.length) return; const n = [...list]; [n[i], n[j]] = [n[j], n[i]]; save(n); };
+  const add = () => { const id = `faq${Date.now().toString(36)}`; setDraft({ ...draft, [id]: { q: "", a: "" } }); save([...list, { id, q: "New question", a: "", order: list.length }]); };
+  const btnIcon = "grid h-8 w-8 place-items-center rounded-lg text-[#6b6b73] transition hover:bg-[#f1f1f3] hover:text-[#0b0b0c] disabled:opacity-30";
+  return (
+    <>
+      <PageHead title="FAQs" sub="Shown at the bottom of the home page, in this order. The chat assistant answers from them too.">
+        <button onClick={add} className={btnRed}><PlusIcon size={16} />Add question</button>
+      </PageHead>
+      <div className="grid gap-3">
+        {list.length ? list.map((f, i) => {
+          const d = draft[f.id];
+          const dirty = d && (d.q !== f.q || d.a !== f.a);
+          return (
+            <article key={f.id} className={`${card} p-4 md:p-5`}>
+              <div className="grid gap-3">
+                <Field label="Question">{(id) => <input id={id} value={d?.q ?? f.q} onChange={(e) => setDraft({ ...draft, [f.id]: { q: e.target.value, a: d?.a ?? f.a } })} className={`${input} font-semibold`} />}</Field>
+                <Field label="Answer">{(id) => <textarea id={id} rows={3} value={d?.a ?? f.a} onChange={(e) => setDraft({ ...draft, [f.id]: { q: d?.q ?? f.q, a: e.target.value } })} className={`${input} h-auto py-3 leading-relaxed`} />}</Field>
+              </div>
+              <div className="mt-3 flex items-center gap-1">
+                <button onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up" className={btnIcon}>↑</button>
+                <button onClick={() => move(i, 1)} disabled={i === list.length - 1} aria-label="Move down" className={btnIcon}>↓</button>
+                <button onClick={() => { if (confirm("Delete this question?")) { save(list.filter((x) => x.id !== f.id)); toast("Deleted"); } }} aria-label="Delete" className={`${btnIcon} hover:!bg-[#fdecec] hover:!text-[#b4232a]`}><TrashIcon size={15} /></button>
+                <span className="flex-1" />
+                {dirty && <button onClick={() => setDraft(Object.fromEntries(Object.entries(draft).filter(([k]) => k !== f.id)))} className={btnLine}>Undo</button>}
+                <button disabled={!dirty || !d.q.trim() || !d.a.trim()} onClick={() => { save(list.map((x) => (x.id === f.id ? { ...x, q: d.q.trim(), a: d.a.trim() } : x))); setDraft(Object.fromEntries(Object.entries(draft).filter(([k]) => k !== f.id))); toast("Saved"); }} className={btnRed}>Save</button>
+              </div>
+            </article>
+          );
+        }) : <Empty>No questions yet.</Empty>}
       </div>
     </>
   );

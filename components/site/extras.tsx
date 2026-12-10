@@ -1,20 +1,6 @@
 import { PlusIcon } from "@/components/shared/icons";
-import { cars } from "@/lib/cars";
 import { FAQS } from "@/lib/faq";
-import { buyHref } from "@/lib/links";
-import { CarRail } from "./rail";
 import { SectionHead } from "./ui";
-
-/** Every car at or under ₹10 lakh, newest first. */
-export const under10 = () => cars.filter((c) => c.price <= 10e5).sort((a, b) => b.year - a.year || a.price - b.price);
-
-export function Under10({ className = "py-12 md:py-16" }: { className?: string }) {
-  return (
-    <section className={className}>
-      <div className="wrap"><CarRail title="Cars under ₹10 lakh" cars={under10().slice(0, 12)} href={buyHref({ max: 10e5 })} /></div>
-    </section>
-  );
-}
 
 /** Questions at the bottom of the page: native details/summary, so it works without JavaScript. */
 export function Faqs({ className = "py-12 md:py-16" }: { className?: string }) {

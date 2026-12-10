@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft, ArrowRight, CalendarIcon, CopyIcon, InboxIcon, PencilIcon, PlusIcon, SearchIcon, StarIcon, TagIcon, TrashIcon, UploadIcon, XIcon, BotIcon,
 } from "@/components/shared/icons";
 import { type Vehicle, type VehicleStatus, SEGMENTS, SESSION, VEHICLE_STATUS, fmtDate, useAdmin } from "@/lib/admin-data";
+import { toWebp } from "@/lib/resize";
 import { AdminLogo, useToast } from "./shell";
 import { Empty, Field, PageHead, StatusSelect, Tabs, btnLine, btnRed, card, inr, input } from "./ui";
 
@@ -14,6 +15,9 @@ import { Empty, Field, PageHead, StatusSelect, Tabs, btnLine, btnRed, card, inr,
 
 export function SignIn() {
   const router = useRouter();
+  const { meta } = useAdmin();
+  // live: Cloudflare Access does the sign-in before this page loads
+  useEffect(() => { if (meta.mode === "live") router.replace("/admin/dashboard/"); }, [meta.mode, router]);
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [err, setErr] = useState("");
@@ -37,7 +41,7 @@ export function SignIn() {
         }}>
           <div className="lg:hidden"><AdminLogo /></div>
           <h1 className="mt-8 text-[30px] font-extrabold tracking-[-0.02em] lg:mt-0">Sign in</h1>
-          <p className="mt-2 text-[14px] text-[#6b6b73]">Prototype: any email and a password of four or more characters will do.</p>
+          <p className="mt-2 text-[14px] text-[#6b6b73]">Demo: any email and a password of four or more characters will do.</p>
           <div className="mt-8 grid gap-4">
             <Field label="Email">{(id) => <input id={id} type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={input} placeholder="you@autobahncars.in" />}</Field>
             <Field label="Password">{(id) => <input id={id} type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} className={input} />}</Field>
@@ -207,7 +211,7 @@ export function Inventory() {
                   <td className="px-4">
                     <div className="flex justify-end gap-1 text-[#6b6b73]">
                       <Link href={`/admin/inventory/edit/?id=${v.id}`} aria-label={`Edit ${v.model}`} className="grid h-8 w-8 place-items-center rounded-lg hover:bg-[#f1f1f3] hover:text-[#0b0b0c]"><PencilIcon size={16} /></Link>
-                      <button aria-label={`Duplicate ${v.model}`} onClick={() => { update((s) => ({ ...s, vehicles: [{ ...v, id: `${v.id}-copy-${Date.now()}`, status: "Coming soon", featured: false }, ...s.vehicles] })); toast("Duplicated as Coming soon"); }}
+                      <button aria-label={`Duplicate ${v.model}`} onClick={() => { update((s) => ({ ...s, vehicles: [{ ...v, id: carSlug(v, new Set(s.vehicles.map((x) => x.id))), status: "Coming soon", featured: false, addedAt: new Date().toISOString() }, ...s.vehicles] })); toast("Duplicated as Coming soon"); }}
                         className="grid h-8 w-8 place-items-center rounded-lg hover:bg-[#f1f1f3] hover:text-[#0b0b0c]"><CopyIcon size={16} /></button>
                       <button aria-label={`Delete ${v.model}`} onClick={() => { if (confirm(`Delete the ${v.year} ${v.brand} ${v.model}?`)) { update((s) => ({ ...s, vehicles: s.vehicles.filter((x) => x.id !== v.id) })); toast("Deleted"); } }}
                         className="grid h-8 w-8 place-items-center rounded-lg hover:bg-[#fdecec] hover:text-[#b4232a]"><TrashIcon size={16} /></button>
@@ -225,6 +229,14 @@ export function Inventory() {
 
 // ---------------------------------------------------------------- edit vehicle
 
+/** A car's web address, from its year, make, model and variant: /buy/2021-bmw-3-series-330i-m-sport/. Unique among `taken`. */
+export function carSlug(v: Pick<Vehicle, "year" | "brand" | "model" | "variant">, taken: Set<string>) {
+  const base = `${v.year} ${v.brand} ${v.model} ${v.variant}`.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 90);
+  let slug = base, n = 2;
+  while (taken.has(slug)) slug = `${base}-${n++}`;
+  return slug;
+}
+
 const blank = (): Vehicle => ({
   id: `new-${Date.now()}`, brand: "", model: "", variant: "", year: 2022, regYear: 2022, price: 0, km: 0, fuel: "Petrol", transmission: "Manual", body: "Sedan",
   seats: 5, owners: 1, colour: "", regState: "KA", status: "Coming soon", segment: "Standard premium", featured: false, needsReview: false,
@@ -233,10 +245,11 @@ const blank = (): Vehicle => ({
 
 export function EditVehicle() {
   const id = useSearchParams().get("id") ?? "new";
-  const { state, update } = useAdmin();
+  const { state, update, meta } = useAdmin();
   const router = useRouter();
   const toast = useToast();
   const [draft, setDraft] = useState<Vehicle | null>(null);
+  const [uploading, setUploading] = useState("");
   const [feature, setFeature] = useState("");
   const file = useRef<HTMLInputElement>(null);
   if (!state) return null;
@@ -255,10 +268,34 @@ export function EditVehicle() {
   );
   const save = () => {
     if (!v.brand || !v.model || !v.price) return toast("Add brand, model and price first");
-    update((s) => ({ ...s, vehicles: found ? s.vehicles.map((x) => (x.id === v.id ? { ...v, needsReview: false } : x)) : [{ ...v, needsReview: false }, ...s.vehicles] }));
-    toast("Saved");
-    if (!found) router.replace(`/admin/inventory/edit/?id=${v.id}`);
+    if (uploading) return toast("Wait for the photos to finish uploading");
+    // a new car gets its web address on the first save; it doesn't change after that
+    const saved = found ? v : { ...v, id: carSlug(v, new Set(state.vehicles.map((x) => x.id))), addedAt: new Date().toISOString() };
+    update((s) => ({ ...s, vehicles: found ? s.vehicles.map((x) => (x.id === v.id ? { ...saved, needsReview: false } : x)) : [{ ...saved, needsReview: false }, ...s.vehicles] }));
+    toast(saved.photos.length || saved.status !== "Available" ? "Saved" : "Saved. Add a photo to show it on the website");
+    if (!found) router.replace(`/admin/inventory/edit/?id=${saved.id}`);
     setDraft(null);
+  };
+  const addPhotos = async (files: File[]) => {
+    if (meta.mode !== "live") return set({ photos: [...v.photos, ...files.map((f) => URL.createObjectURL(f))] });
+    const added: string[] = [];
+    for (const [i, f] of files.entries()) {
+      setUploading(`Uploading ${i + 1} of ${files.length}…`);
+      try {
+        const body = new FormData();
+        body.append("car", v.id);
+        body.append("lg", await toWebp(f, 1600, 0.82), "lg.webp");
+        body.append("sm", await toWebp(f, 480, 0.75), "sm.webp");
+        const r = await fetch("/api/admin/upload", { method: "POST", body });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error ?? `Upload failed (${r.status})`);
+        added.push(j.path);
+      } catch (e) {
+        toast(`${f.name}: ${(e as Error).message}`);
+      }
+    }
+    setUploading("");
+    setDraft((d) => { const cur = d ?? v; return { ...cur, photos: [...cur.photos, ...added] }; });
   };
   const move = (i: number, d: number) => { const p = [...v.photos]; const j = i + d; if (j < 0 || j >= p.length) return; [p[i], p[j]] = [p[j], p[i]]; set({ photos: p }); };
   const section = "rounded-2xl border border-[#e6e6e9] bg-white p-5 md:p-6";
@@ -312,15 +349,15 @@ export function EditVehicle() {
         <section className={section}>
           <h2 className={h}>Photos <span className="font-medium text-[#8a8a92]">· first is the cover</span></h2>
           <button onClick={() => file.current?.click()} className="grid w-full place-items-center rounded-xl border-2 border-dashed border-[#d5d5da] py-8 text-[14px] text-[#6b6b73] transition hover:border-[#d42a2f] hover:text-[#d42a2f]">
-            <UploadIcon size={22} /><span className="mt-2 font-semibold">Upload photos</span><span className="text-[12px]">JPG, PNG or WebP. Reorder with the arrows under each photo.</span>
+            <UploadIcon size={22} /><span className="mt-2 font-semibold">{uploading || "Upload photos"}</span><span className="text-[12px]">JPG, PNG or WebP. Reorder with the arrows under each photo.</span>
           </button>
-          <input ref={file} type="file" accept="image/*" multiple hidden onChange={(e) => { const urls = [...(e.target.files ?? [])].map((f) => URL.createObjectURL(f)); set({ photos: [...v.photos, ...urls] }); e.target.value = ""; }} />
+          <input ref={file} type="file" accept="image/*" multiple hidden onChange={(e) => { void addPhotos([...(e.target.files ?? [])]); e.target.value = ""; }} />
           {!!v.photos.length && (
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
               {v.photos.map((p, i) => (
                 <figure key={p} className="group relative overflow-hidden rounded-xl border border-[#e6e6e9]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.startsWith("/cars/") ? p.replace(".webp", "-sm.webp") : p} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                  <img src={p.startsWith("blob:") ? p : p.replace(/\.webp$/, "-sm.webp")} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
                   {i === 0 && <span className="absolute left-2 top-2 rounded-full bg-[#d42a2f] px-2.5 py-1 text-[11px] font-bold text-white">Cover</span>}
                   <figcaption className="flex items-center justify-between gap-1 border-t border-[#e6e6e9] bg-white px-2 py-1.5 text-[12px]">
                     <button disabled={i === 0} onClick={() => set({ photos: [p, ...v.photos.filter((x) => x !== p)] })} className="font-semibold text-[#6b6b73] hover:text-[#d42a2f] disabled:opacity-0">Set cover</button>

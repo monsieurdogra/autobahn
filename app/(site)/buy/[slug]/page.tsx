@@ -4,6 +4,7 @@ import { CompareWith } from "@/components/site/compare-with";
 import { CarRail } from "@/components/site/rail";
 import { StickyCarBar } from "@/components/shared/contact";
 import { EMIWidget } from "@/components/shared/emi";
+import { TestDriveButton } from "@/components/shared/test-drive";
 import { Gallery } from "@/components/shared/gallery";
 import {
   CalendarIcon, ChevronRight, FuelIcon, GaugeIcon, GearIcon, PhoneIcon, SeatIcon, SteeringIcon, UserIcon, WhatsAppIcon,
@@ -13,7 +14,8 @@ import { lakh } from "@/lib/brands";
 import { cars, formatKm, formatPrice, fullTitle, getCar, ownerLabel, similar } from "@/lib/cars";
 import { formatMonthly } from "@/lib/finance";
 import { buyHref } from "@/lib/links";
-import { carMetadata } from "@/lib/meta";
+import { breadcrumbLd, carLd, carMetadata } from "@/lib/seo";
+import { JsonLd } from "@/components/shared/json-ld";
 import { tel, waCar, waTestDrive } from "@/lib/site";
 
 type P = { params: Promise<{ slug: string }> };
@@ -26,7 +28,7 @@ export async function generateMetadata({ params }: P) {
   return car ? carMetadata(car, `/buy/${car.slug}/`) : {};
 }
 
-/** Sketch: car photos left, details + CTA right; the specs sit under the photos and the EMI calculator under the details. */
+/** Car photos left, details + CTA right; the specs sit under the photos and the EMI calculator under the details. */
 export default async function CarPage({ params }: P) {
   const car = getCar((await params).slug);
   if (!car) notFound();
@@ -43,10 +45,12 @@ export default async function CarPage({ params }: P) {
     ["Make", car.brand], ["Model", car.model], ["Variant", car.variant || "—"], ["Body type", car.body],
     ["Year", String(car.year)], ["Kilometres", formatKm(car.km)], ["Fuel", car.fuel], ["Gearbox", car.transmission],
     ["Ownership", ownerLabel(car.owners)], ["Seats", String(car.seats)], ["Colour", car.colour ?? "Ask us"], ["Registration", car.regState || "Ask us"],
+    ...([["Engine", car.engine], ["Power", car.power], ["Torque", car.torque]].filter(([, v]) => v) as [string, string][]),
   ];
 
   return (
     <main className="wrap pb-32 pt-20 md:pt-28">
+      <JsonLd data={[carLd(car, path), breadcrumbLd([{ name: "Home", path: "/" }, { name: "Buy a car", path: "/buy/" }, { name: fullTitle(car), path }])]} />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[13px] font-medium text-muted">
           <Link href="/buy/" className="hover:text-fg">Buy a car</Link><ChevronRight size={14} />
@@ -69,6 +73,10 @@ export default async function CarPage({ params }: P) {
                 </div>
               ))}
             </dl>
+            {car.description && <p className="mt-6 whitespace-pre-line border-t border-line pt-5 text-[15px] leading-relaxed text-muted">{car.description}</p>}
+            {!!car.features?.length && (
+              <ul className="mt-5 flex flex-wrap gap-2">{car.features.map((f) => <li key={f} className="chip !text-[13px]">{f}</li>)}</ul>
+            )}
           </section>
         </div>
 
@@ -98,7 +106,7 @@ export default async function CarPage({ params }: P) {
             <div className="mt-5 grid gap-2">
               <a href={waCar(car, path)} target="_blank" rel="noopener" className="flex h-14 items-center justify-center gap-2 rounded-[var(--btn-radius)] bg-wa text-[15px] font-semibold text-white transition hover:brightness-110"><WhatsAppIcon size={18} /> Check availability</a>
               <div className="grid grid-cols-2 gap-2">
-                <a href={waTestDrive(car, path)} target="_blank" rel="noopener" className="ghost-btn h-12 px-3 text-[14px]"><SteeringIcon size={16} /> Test drive</a>
+                <TestDriveButton slug={car.slug} title={fullTitle(car)} waHref={waTestDrive(car, path)} className="ghost-btn h-12 px-3 text-[14px]"><SteeringIcon size={16} /> Test drive</TestDriveButton>
                 <a href={tel} className="ghost-btn h-12 px-3 text-[14px]"><PhoneIcon size={15} /> Call</a>
               </div>
             </div>
@@ -107,6 +115,9 @@ export default async function CarPage({ params }: P) {
           <section id="emi" className="inv order-4 rounded-[var(--radius)] p-5 md:p-7">
             <h2 className="font-display text-[24px] md:text-[28px]">EMI calculator</h2>
             <EMIWidget price={car.price} className="mt-5" />
+            <Link href={`/finance/eligibility/?car=${car.slug}`} className="group mt-4 inline-flex items-center gap-1.5 text-[14px] font-semibold text-accent">
+              Check your loan eligibility <span className="transition group-hover:translate-x-0.5">→</span>
+            </Link>
           </section>
         </div>
       </div>

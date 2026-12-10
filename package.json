@@ -5,11 +5,10 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "data": "tsx scripts/build-data.ts",
-    "build": "next build",
-    "preview": "npx serve out -l 4321",
-    "deploy": "next build && npx wrangler pages deploy out --project-name autobahn-prototypes",
-    "share": "npx vercel deploy --prod",
-    "lint": "eslint"
+    "build": "node scripts/pull-content.mjs && node scripts/redirects.mjs && next build",
+    "lint": "eslint",
+    "seed": "tsx scripts/seed.ts",
+    "dev:full": "npm run build && npx wrangler pages dev out --port 8788"
   },
   "dependencies": {
     "motion": "^14.14.0",

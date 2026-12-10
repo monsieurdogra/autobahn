@@ -1,22 +1,20 @@
-import { MotionRoot } from "@/components/night/motion-root";
+import { MotionRoot } from "@/components/shared/motion-root";
 import { SiteFooter } from "@/components/site/footer";
 import { SiteHeader } from "@/components/site/header";
 import { ChatWidget } from "@/components/shared/chat";
 import { RouteLoader } from "@/components/shared/route-loader";
-import { Switcher } from "@/components/shared/switcher";
 import { siteFonts } from "@/lib/fonts-site";
-import { THEME_JS } from "@/lib/theme";
+import { JsonLd } from "@/components/shared/json-ld";
+import { dealerLd } from "@/lib/seo";
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className={`theme-site ${siteFonts} min-h-screen overflow-x-clip bg-bg text-fg`} style={{ fontFamily: "var(--body)" }}>
-      {/* picks the home's look before the first paint */}
-      <script dangerouslySetInnerHTML={{ __html: THEME_JS }} />
       <MotionRoot>
         <SiteHeader />
         {children}
         <SiteFooter />
-        <Switcher />
+        <JsonLd data={dealerLd()} />
         <RouteLoader />
         <ChatWidget carBase="/buy" />
       </MotionRoot>

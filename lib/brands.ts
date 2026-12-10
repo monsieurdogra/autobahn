@@ -1,5 +1,4 @@
 import { type Car, cars } from "./cars";
-import { toSearch } from "./query";
 
 export type BrandStat = { brand: string; count: number; from: number; cover: Car };
 
@@ -16,8 +15,6 @@ export const brandStats = (): BrandStat[] => {
     }))
     .sort((a, b) => b.count - a.count || a.brand.localeCompare(b.brand));
 };
-
-export const brandHref = (base: string, brand: string) => `${base}/cars/${toSearch({ brands: [brand] })}`;
 
 /** "₹3.25 L" style, without trailing zeros, for compact labels. */
 export const lakh = (p: number) => (p >= 1e7 ? `₹${+(p / 1e7).toFixed(2)} Cr` : `₹${+(p / 1e5).toFixed(2)} L`);

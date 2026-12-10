@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 /*
- * Each direction sets these variables on its wrapper (.theme-night / .theme-garage / .theme-feed),
- * so shared components pick up the right look without knowing which direction they're in.
+ * The site's colours live in variables (.theme-site below; .lite, .reds and .inv switch them for a section),
+ * so components pick up the right look without knowing where they sit.
  */
 @theme inline {
   --color-bg: var(--bg);
@@ -55,43 +55,10 @@ body {
 
 .tnum { font-variant-numeric: tabular-nums; }
 
-/* range inputs (EMI widget, budget slider) */
+/* range inputs (the budget slider) */
 input[type="range"] { accent-color: var(--accent); }
 
-/* ---------- Night Drive ---------- */
-.theme-night {
-  --bg: #0a0a0b;
-  --fg: #f2f1ee;
-  --muted: #8e8d92;
-  --line: #232326;
-  --card: #141416;
-  --soft: #1b1b1e;
-  --accent: #e1262d;
-  --accent-fg: #ffffff;
-  --radius: 4px;
-  color-scheme: dark;
-}
-/* Display face: Archivo at its widest, heavy, uppercase. */
-.theme-night .font-display { font-variation-settings: "wdth" 125; font-weight: 800; text-transform: uppercase; letter-spacing: -0.015em; }
-.theme-night .wide { font-variation-settings: "wdth" 125; }
-/* Cross-document view transition: card photo grows into the car page photo (Chrome, Safari 18.2+). */
-@view-transition { navigation: auto; }
-::view-transition-group(*) { animation-duration: 0.45s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
-
-@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-.rise { animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-
-/* Small tracked uppercase labels used by all three. */
-.eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; }
-
-/* Native selects styled per theme, with our own chevron. */
-.select {
-  -webkit-appearance: none; appearance: none; background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 12px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  padding-right: 2rem;
-}
-
-/* Dual-thumb range (Night Drive's budget slider): two native ranges stacked, only the thumbs take pointer events. */
+/* Dual-thumb range (the budget slider on /buy/): two native ranges stacked, only the thumbs take pointer events. */
 .dual-range { position: relative; height: 28px; }
 .dual-range input[type="range"] {
   position: absolute; inset: 0; width: 100%; margin: 0; background: none; pointer-events: none;
@@ -107,64 +74,7 @@ input[type="range"] { accent-color: var(--accent); }
 }
 .dual-range input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--fg); outline-offset: 3px; }
 
-/* ---------- 02 Garage (D2C storefront) ---------- */
-.theme-garage {
-  --bg: #f4f1eb;
-  --fg: #121212;
-  --muted: #625e56;
-  --line: #e1dcd2;
-  --card: #ffffff;
-  --soft: #ece8e0;
-  --accent: #2438f2;
-  --accent-fg: #ffffff;
-  --radius: 18px;
-}
-.theme-garage .font-display { font-weight: 750; letter-spacing: -0.035em; font-variation-settings: "wdth" 88; }
-@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-.marquee { animation: marquee 38s linear infinite; }
-.marquee:hover { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) { .marquee { animation: none; } }
-
-/* ---------- 03 Feed (app) ---------- */
-.theme-feed {
-  --bg: #000000;
-  --fg: #fafafa;
-  --muted: #a1a1aa;
-  --line: #27272a;
-  --card: #121214;
-  --soft: #1b1b1e;
-  --accent: #d4ff3a;
-  --accent-fg: #0a0a0a;
-  --radius: 16px;
-  color-scheme: dark;
-}
-.theme-feed .font-display { font-weight: 700; letter-spacing: -0.035em; }
-.theme-feed .mono { font-family: var(--f-geist-mono), ui-monospace, monospace; }
-/* Story-style photo progress: the bar's animation drives the next photo. */
-@keyframes seg { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.seg { transform-origin: left; animation: seg 4s linear forwards; }
-.seg.paused { animation-play-state: paused; }
-@keyframes heart-pop {
-  0% { transform: translate(-50%, -50%) scale(0) rotate(-12deg); opacity: 0; }
-  15% { transform: translate(-50%, -50%) scale(1.25) rotate(-12deg); opacity: 1; }
-  30% { transform: translate(-50%, -50%) scale(1) rotate(-12deg); }
-  100% { transform: translate(-50%, -110%) scale(1) rotate(-12deg); opacity: 0; }
-}
-.heart-pop { animation: heart-pop 0.9s ease-out forwards; }
-@keyframes nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-.nudge { animation: nudge 1.6s ease-in-out infinite; }
-
-/* Prototype switcher steps aside while a Feed sheet is open */
-html[data-sheet] nav[aria-label="Prototype directions"] { display: none; }
-
-/* ======================================================================
-   Autobahn — the three hand-drawn homes and the shared /buy, /compare, /sell pages.
-   Each home has its own look; html[data-home] picks it, and the inner pages
-   follow whichever home you came from.
-     1 · Lights on    dark, Manrope, Autobahn red
-     2 · Search first white with brand black bands, Plus Jakarta Sans, Autobahn red
-     3 · Showroom     black D2C storefront, Instrument Sans, deep brand red, sharp corners
-   ====================================================================== */
+/* ---------- The site: dark, Manrope, Autobahn red ---------- */
 .theme-site {
   --bg: #0a0a0b;
   --fg: #f4f4f2;
@@ -183,57 +93,17 @@ html[data-sheet] nav[aria-label="Prototype directions"] { display: none; }
   --display: var(--f-1);
   color-scheme: dark;
 }
-html[data-home="2"] .theme-site {
-  --bg: #ffffff;
-  --fg: #0b0b0c;
-  --muted: #63636b;
-  --line: #e6e6e9;
-  --card: #ffffff;
-  --soft: #f3f3f4;
-  --accent: #d42a2f;
-  --accent-fg: #ffffff;
-  --gold: #d42a2f;
-  --radius: 16px;
-  --btn-radius: 12px;
-  --shadow: 0 1px 2px rgba(11,11,12,.05), 0 10px 30px -16px rgba(11,11,12,.2);
-  --shadow-lg: 0 30px 80px -30px rgba(11,11,12,.4);
-  --body: var(--f-2);
-  --display: var(--f-2);
-  color-scheme: light;
-}
-html[data-home="3"] .theme-site {
-  --bg: #ffffff;
-  --fg: #0b0b0c;
-  --muted: #6b6b72;
-  --line: #e6e6e8;
-  --card: #ffffff;
-  --soft: #f4f4f5;
-  --accent: #b8141b;
-  --accent-fg: #ffffff;
-  --gold: #b8141b;
-  --radius: 6px;
-  --btn-radius: 4px;
-  --shadow: none;
-  --shadow-lg: 0 30px 60px -30px rgba(11,11,12,.35);
-  --body: var(--f-3);
-  --display: var(--f-3);
-  color-scheme: light;
-}
 /* inverse panels (sell band, finance card, mobile menu, footer) */
 .theme-site .inv { --bg: #161618; --card: #1d1d20; --soft: #232327; --line: #2e2e33; background: var(--bg); color: var(--fg); }
-html[data-home="2"] .theme-site .inv { --bg: #0b0b0c; --fg: #ffffff; --muted: #9b9ba3; --line: #26262b; --card: #151518; --soft: #1e1e22; color-scheme: dark; }
-html[data-home="3"] .theme-site .inv { --bg: #0b0b0c; --fg: #ffffff; --muted: #9b9ba3; --line: #26262b; --card: #151518; --soft: #1e1e22; color-scheme: dark; }
-/* Home 2: a little red here and there — a short bar under section titles, red icons in the spec chips */
-html[data-home="2"] .theme-site .sec-title::after { content: ""; display: block; width: 44px; height: 4px; margin-top: 14px; border-radius: 2px; background: var(--accent); }
-html[data-home="2"] .theme-site .chip svg { color: var(--accent); opacity: 1; }
-/* white cards sitting on Home 2's black bands */
+/* white sections and cards (Popular brands, Why Autobahn, forms on the red band) */
 .theme-site .lite { --bg: #ffffff; --fg: #0b0b0c; --muted: #63636b; --line: #e6e6e9; --card: #ffffff; --soft: #f3f3f4; color: var(--fg); color-scheme: light; }
+/* Brand-red band (the logo's deep red). White type; buttons turn white with red text. */
+.theme-site .reds { --bg: #9e0c10; --fg: #ffffff; --muted: rgba(255,255,255,.78); --line: rgba(255,255,255,.22); --card: rgba(0,0,0,.16); --soft: rgba(255,255,255,.12); --accent: #ffffff; --accent-fg: #9e0c10; color: var(--fg); background: radial-gradient(120% 140% at 0% 0%, #c0161c 0%, #9e0c10 45%, #6e0709 100%); }
+.theme-site .reds .lite { --accent: #e1262d; --accent-fg: #ffffff; }
+.theme-site .lite .surface { box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 12px 32px -22px rgba(0,0,0,.25); }
 
 @layer components {
   .theme-site .font-display { font-weight: 700; letter-spacing: -0.035em; }
-  html[data-home="3"] .theme-site .font-display { font-weight: 600; letter-spacing: -0.04em; }
-  @media (min-width: 768px) { html[data-home="3"] .theme-site .sec-title { font-size: 52px; } }
-  .theme-site .lbl, .theme-site .ff-mono { font-family: inherit; letter-spacing: 0; text-transform: none; }
   .wrap { margin-inline: auto; max-width: 1360px; padding-inline: 1.25rem; }
   @media (min-width: 768px) { .wrap { padding-inline: 2.5rem; } }
   .surface { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
@@ -244,14 +114,13 @@ html[data-home="2"] .theme-site .chip svg { color: var(--accent); opacity: 1; }
   .ink-btn:disabled { background: var(--soft); color: var(--muted); filter: none; transform: none; cursor: not-allowed; }
   .ghost-btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; height: 3.25rem; padding: 0 1.5rem; border-radius: var(--btn-radius, 999px); border: 1px solid color-mix(in oklab, var(--fg) 22%, transparent); font-weight: 600; font-size: 15px; transition: border-color .2s, background .2s; }
   .ghost-btn:hover { border-color: var(--fg); }
-  .hair { height: 1px; background: var(--line); }
   .link-u { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .35s ease; }
   .link-u:hover { background-size: 100% 1px; }
   .field { width: 100%; height: 3.25rem; border-radius: 12px; border: 1px solid var(--line); background: var(--card); padding: 0 1rem; font-size: 15px; color: var(--fg); outline: none; transition: border-color .2s, box-shadow .2s; }
   .field:focus { border-color: var(--fg); }
 }
 
-/* fade/rise used across the homes */
+/* fade/rise on the home page */
 @keyframes s-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 .s-rise { opacity: 0; animation: s-rise .9s cubic-bezier(.2,.7,.2,1) var(--d, 0s) forwards; }
 
@@ -297,27 +166,10 @@ html[data-home="2"] .theme-site .chip svg { color: var(--accent); opacity: 1; }
 @keyframes hl-glow { 0% { opacity: 0; } 10% { opacity: .9; } 18% { opacity: .3; } 28% { opacity: 1; } 100% { opacity: .35; } }
 @keyframes hl-strike { 0% { opacity: 0; } 6% { opacity: 1; } 12% { opacity: .15; } 20% { opacity: .9; } 26% { opacity: .4; } 40%, 100% { opacity: 1; } }
 
-/* moving brand strip (home 3) */
-@keyframes bmarq { to { transform: translateX(-50%); } }
-.bmarq { display: flex; width: max-content; animation: bmarq var(--t, 40s) linear infinite; }
-.bmarq.rev { animation-direction: reverse; }
-.bmarq-wrap { -webkit-mask: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
-.bmarq-wrap:hover .bmarq { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) {
-  .bmarq { animation: none; flex-wrap: wrap; width: auto; justify-content: center; row-gap: .75rem; padding-inline: 1.25rem; }
-  .bmarq > [data-dup] { display: none; }
-  .bmarq-wrap { -webkit-mask: none; mask: none; }
-}
-
-/* trending carousel progress (home 3) */
-@keyframes bar-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.bar-fill { transform-origin: left; animation: bar-fill var(--t, 6s) linear forwards; }
-.paused .bar-fill { animation-play-state: paused; }
-
 /* FAQ accordion: hide the native marker */
 .faq summary::-webkit-details-marker { display: none; }
 
-/* Popular brands: a thin gold outline on hover, on every home */
+/* Popular brands: a thin gold outline on hover */
 .brand-tile { outline: 1.5px solid transparent; outline-offset: -1.5px; transition: outline-color .25s, box-shadow .25s, transform .25s, background-color .25s; }
 .brand-tile:hover, .brand-tile:focus-visible { outline-color: #c9a45c; box-shadow: 0 0 0 4px rgba(201, 164, 92, .16), 0 14px 34px -18px rgba(201, 164, 92, .55); }
 

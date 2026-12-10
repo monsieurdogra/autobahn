@@ -23,6 +23,16 @@ export type Car = {
   addedAt: string;
   photos: number;
   hero: number;
+  /** From the dashboard: photo paths in order (/cars/... or /media/...), each with a -sm copy. Absent: /cars/<slug>/<n>.webp. */
+  images?: string[];
+  /** From the dashboard, shown on the car page when filled in. */
+  description?: string;
+  features?: string[];
+  engine?: string;
+  power?: string;
+  torque?: string;
+  /** No /og/<slug>.jpg for this car yet: link previews use its first photo. */
+  noOg?: boolean;
 };
 
 export const cars = raw as Car[];
@@ -57,9 +67,8 @@ export const fullTitle = (c: Car) => `${c.year} ${c.name}${c.variant ? " " + c.v
 
 // ---------- photos ----------
 export const photo = (c: Car, i = 0, size: "sm" | "lg" = "lg") =>
-  `/cars/${c.slug}/${i}${size === "sm" ? "-sm" : ""}.webp`;
+  c.images?.length
+    ? c.images[i % c.images.length].replace(/\.webp$/, size === "sm" ? "-sm.webp" : ".webp")
+    : `/cars/${c.slug}/${i}${size === "sm" ? "-sm" : ""}.webp`;
 export const heroPhoto = (c: Car, i = 0) => (c.hero ? `/cars/${c.slug}/hero-${i % c.hero}.webp` : photo(c, i));
-/** srcset for a hero photo: 800w copy for phones, full size for large screens. */
-export const heroSrcSet = (c: Car, i = 0) =>
-  c.hero ? `/cars/${c.slug}/hero-${i % c.hero}-md.webp 800w, ${heroPhoto(c, i)} 1600w` : `${photo(c, i, "sm")} 480w, ${photo(c, i)} 800w`;
 export const photos = (c: Car) => Array.from({ length: c.photos }, (_, i) => i);

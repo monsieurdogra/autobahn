@@ -7,9 +7,12 @@ import { ESCALATE, GREETING } from "./assistant";
 import { REVIEWS, SITE } from "./site";
 
 /*
- * The admin prototype's data. Vehicles start from the real inventory; every lead, test drive and
- * enquiry is made up (names, numbers and emails are placeholders). Changes live in this browser
- * only (localStorage), so the owner can click through and edit without touching the real site.
+ * The dashboard's data.
+ *  - Live (on Cloudflare, behind Cloudflare Access): loaded from /api/admin/state; every change is saved to the
+ *    database record by record as it happens. Changes to cars, reviews, FAQs and contact details reach the public
+ *    site when someone presses Publish (a rebuild, about 3 minutes).
+ *  - Demo (no backend: `next dev`, the Vercel share link): vehicles from the real inventory, made-up leads
+ *    (placeholder names and numbers), saved in this browser only.
  */
 
 export const VEHICLE_STATUS = ["Available", "Reserved", "Sold", "Coming soon", "Archived"] as const;
@@ -29,9 +32,13 @@ export const DRIVE_STATUS = ["New", "Contacted", "Confirmed", "Completed", "Canc
 export const SELL_STATUS = ["New", "Contacted", "Inspection scheduled", "Offer made", "Purchased", "Declined"] as const;
 export const ENQ_STATUS = ["New", "Replied", "Closed"] as const;
 
-export type TestDrive = { id: string; name: string; phone: string; email: string; vehicle: string; preferred: string; submitted: string; status: (typeof DRIVE_STATUS)[number] };
-export type SellLead = { id: string; name: string; phone: string; car: string; km: number; fuel: string; transmission: string; owner: string; condition: string; expected: number; submitted: string; status: (typeof SELL_STATUS)[number] };
-export type Enquiry = { id: string; name: string; phone: string; vehicle?: string; message: string; source: "Website" | "WhatsApp" | "AI assistant"; submitted: string; status: (typeof ENQ_STATUS)[number] };
+export type TestDrive = { id: string; name: string; phone: string; email: string; vehicle: string; slug?: string; preferred: string; submitted: string; status: (typeof DRIVE_STATUS)[number] };
+export type SellLead = {
+  id: string; name: string; phone: string; car: string; km: number; fuel: string; transmission: string; owner: string; condition: string; expected: number; submitted: string; status: (typeof SELL_STATUS)[number];
+  email?: string; city?: string; regYear?: string; regNo?: string; colour?: string; photos?: string[]; // photos: private R2 keys (leads/<id>.webp)
+};
+export type Enquiry = { id: string; name: string; phone: string; vehicle?: string; message: string; source: "Website" | "WhatsApp" | "AI assistant" | "Loan check"; submitted: string; status: (typeof ENQ_STATUS)[number] };
+export type Faq = { id: string; q: string; a: string; order: number };
 export type Review = { id: string; name: string; car: string; text: string; rating: number; published: boolean; featured: boolean };
 export type Settings = {
   address: string; hours: string; phone: string; whatsapp: string; email: string; maps: string;
@@ -43,7 +50,7 @@ export type Assistant = {
 };
 
 export type AdminState = {
-  vehicles: Vehicle[]; drives: TestDrive[]; sells: SellLead[]; enquiries: Enquiry[]; reviews: Review[]; settings: Settings; assistant: Assistant;
+  vehicles: Vehicle[]; drives: TestDrive[]; sells: SellLead[]; enquiries: Enquiry[]; reviews: Review[]; faqs: Faq[]; settings: Settings; assistant: Assistant;
 };
 
 const seedVehicles = (): Vehicle[] =>
@@ -90,6 +97,7 @@ const seed = (): AdminState => ({
     { msg: "Asked about automatic SUVs under 20 lakh, then asked to talk to someone.", src: "AI assistant" as const },
     { msg: "Do you take a 2016 Swift in exchange?", src: "Website" as const },
   ].map((x, i) => ({ id: `en${i}`, name: PEOPLE[(i + 5) % 10][0], phone: phone(i + 40), vehicle: i === 3 ? undefined : name(pick(i + 11)), message: x.msg, source: x.src, submitted: day(i + 1, 15), status: i ? "New" : "Replied" })),
+  faqs: FAQS.map((f) => ({ ...f })),
   reviews: REVIEWS.map((r, i) => ({ id: `rv${i}`, name: r.name, car: r.car ?? "", text: `${r.short} ${r.body}`, rating: 5, published: true, featured: i < 2 })),
   settings: {
     address: `Autobahn Cars Showroom, ${SITE.address}`, hours: SITE.hours, phone: SITE.phone, whatsapp: SITE.phone, email: "", maps: SITE.maps,
@@ -106,45 +114,140 @@ const seed = (): AdminState => ({
   },
 });
 
-const KEY = "autobahn-admin-v1";
-let cache: AdminState | null = null;
-const subs = new Set<() => void>();
+const KEY = "autobahn-admin-v2";
+const COLLECTIONS = { vehicles: "vehicle", drives: "drive", sells: "sell", enquiries: "enquiry", reviews: "review", faqs: "faq" } as const;
+const SITE_COLLECTIONS = ["vehicles", "reviews", "faqs"] as const;
+type Coll = keyof typeof COLLECTIONS;
 
-function load(): AdminState {
-  if (cache) return cache;
+export type Meta = {
+  mode: "loading" | "live" | "demo" | "signed-out" | "error";
+  user?: string;
+  /** Publish is set up (the Pages deploy hook). */
+  deploy?: boolean;
+  publish?: { pending: boolean; publishedAt: string | null; publishedBy?: string | null };
+  /** Set while a save is failing; the dashboard shows it and reloads. */
+  error?: string;
+  publishing?: boolean;
+};
+
+let cache: AdminState | null = null;
+let meta: Meta = { mode: "loading" };
+let booting: Promise<void> | null = null;
+const subs = new Set<() => void>();
+const emit = () => subs.forEach((s) => s());
+
+function loadDemo(): AdminState {
   try {
-    const raw = typeof window !== "undefined" ? localStorage.getItem(KEY) : null;
-    cache = raw ? (JSON.parse(raw) as AdminState) : seed();
+    const raw = localStorage.getItem(KEY);
+    return raw ? (JSON.parse(raw) as AdminState) : seed();
   } catch {
-    cache = seed();
+    return seed();
   }
-  return cache;
 }
 
-/** Shared admin state for every page, saved to this browser. */
+/** First visit to any dashboard page: the live data if there's a backend, the demo otherwise. */
+function boot() {
+  booting ??= (async () => {
+    try {
+      const r = await fetch("/api/admin/state", { cache: "no-store", credentials: "same-origin" });
+      if (r.status === 404 || !(r.headers.get("content-type") ?? "").includes("json")) throw new Error("no backend");
+      if (r.status === 401) { meta = { mode: "signed-out" }; return; }
+      if (!r.ok) { meta = { mode: "error", error: `The dashboard couldn't load (${r.status}). Refresh to try again.` }; return; }
+      const j = await r.json();
+      const d = seed();
+      cache = {
+        ...j.state,
+        faqs: [...(j.state.faqs ?? [])].sort((a: Faq, b: Faq) => a.order - b.order),
+        settings: j.state.settings ?? d.settings,
+        assistant: j.state.assistant ?? d.assistant,
+      };
+      meta = { mode: "live", user: j.user, deploy: j.deploy, publish: j.publish };
+    } catch {
+      cache = loadDemo();
+      meta = { mode: "demo" };
+    }
+  })().finally(emit);
+  return booting;
+}
+
+async function send(method: "PUT" | "DELETE", url: string, body?: unknown) {
+  const r = await fetch(url, { method, headers: body ? { "content-type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) throw new Error((await r.json().catch(() => null))?.error ?? `Save failed (${r.status})`);
+}
+
+/** Live mode: save what changed between two states, record by record. */
+async function sync(prev: AdminState, next: AdminState) {
+  const jobs: Promise<void>[] = [];
+  let site = false;
+  for (const coll of Object.keys(COLLECTIONS) as Coll[]) {
+    const kind = COLLECTIONS[coll];
+    const before = new Map((prev[coll] as { id: string }[]).map((x) => [x.id, JSON.stringify(x)]));
+    const after = new Map((next[coll] as { id: string }[]).map((x) => [x.id, x]));
+    for (const [id, x] of after) {
+      if (before.get(id) !== JSON.stringify(x)) { jobs.push(send("PUT", `/api/admin/records/${kind}/${encodeURIComponent(id)}`, x)); site ||= (SITE_COLLECTIONS as readonly string[]).includes(coll); }
+    }
+    for (const id of before.keys()) {
+      if (!after.has(id)) { jobs.push(send("DELETE", `/api/admin/records/${kind}/${encodeURIComponent(id)}`)); site ||= (SITE_COLLECTIONS as readonly string[]).includes(coll); }
+    }
+  }
+  for (const key of ["settings", "assistant"] as const) {
+    if (JSON.stringify(prev[key]) !== JSON.stringify(next[key])) { jobs.push(send("PUT", `/api/admin/settings/${key}`, next[key])); site ||= key === "settings"; }
+  }
+  try {
+    await Promise.all(jobs);
+    if (site && meta.publish) meta = { ...meta, publish: { ...meta.publish, pending: true } };
+    if (meta.error) meta = { ...meta, error: undefined };
+  } catch (e) {
+    meta = { ...meta, error: `${(e as Error).message}. Reloading the latest data.` };
+    booting = null;
+    await boot();
+  }
+  emit();
+}
+
+/** Shared dashboard state for every page. */
 export function useAdmin() {
-  const [state, setState] = useState<AdminState | null>(null);
+  const [, tick] = useState(0);
   useEffect(() => {
-    setState(load());
-    const f = () => setState(load());
+    const f = () => tick((n) => n + 1);
     subs.add(f);
+    void boot();
     return () => { subs.delete(f); };
   }, []);
   const update = useCallback((fn: (s: AdminState) => AdminState) => {
-    cache = fn(load());
-    try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch { /* storage full: keep in memory */ }
-    subs.forEach((s) => s());
+    if (!cache) return;
+    const prev = cache;
+    cache = fn(prev);
+    if (meta.mode === "live") void sync(prev, cache);
+    else try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch { /* storage full: keep in memory */ }
+    emit();
   }, []);
-  const reset = useCallback(() => { cache = seed(); localStorage.removeItem(KEY); subs.forEach((s) => s()); }, []);
-  return { state, update, reset };
+  const reset = useCallback(() => {
+    if (meta.mode !== "demo") return;
+    cache = seed(); localStorage.removeItem(KEY); emit();
+  }, []);
+  const publish = useCallback(async () => {
+    meta = { ...meta, publishing: true }; emit();
+    try {
+      const r = await fetch("/api/admin/publish", { method: "POST" });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error ?? "Publishing failed");
+      meta = { ...meta, publish: j, publishing: false, error: undefined };
+    } catch (e) {
+      meta = { ...meta, publishing: false, error: (e as Error).message };
+    }
+    emit();
+  }, []);
+  const clearError = useCallback(() => { meta = { ...meta, error: undefined }; emit(); }, []);
+  return { state: cache, meta, update, reset, publish, clearError };
 }
 
-/** A sell request from the public site's form: lands at the top of the admin's Sell leads, in this browser. */
+/** Demo only: a sell request from the public site's form lands at the top of Sell leads, in this browser. */
 export function addSellLead(l: Omit<SellLead, "id" | "submitted" | "status">) {
-  const s = load();
+  const s = cache ?? loadDemo();
   cache = { ...s, sells: [{ ...l, id: `sl-${Date.now()}`, submitted: new Date().toISOString(), status: "New" }, ...s.sells] };
   try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch { /* storage full: keep in memory */ }
-  subs.forEach((f) => f());
+  emit();
 }
 
 export const SESSION = "autobahn-admin-session";

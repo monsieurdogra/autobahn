@@ -39,7 +39,7 @@ export function comparePairs(n = 3): [Car, Car][] {
 
 export const initials = (name: string) => name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
-/** "Find your dream car": the same four tabs on every home. */
+/** "Find your dream car": four tabs. */
 export function finderData(): FinderData {
   return {
     budget: BANDS.map((b) => {

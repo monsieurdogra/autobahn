@@ -7,6 +7,7 @@ import { lakh } from "@/lib/brands";
 import { waGeneral } from "@/lib/site";
 import { CarImage } from "./car-bits";
 import { ArrowRight, WhatsAppIcon, XIcon } from "./icons";
+import { track } from "@/lib/analytics";
 
 type Line = ChatMsg & { a?: Answer };
 
@@ -44,6 +45,7 @@ export function ChatWidget({ carBase = "/buy" }: { carBase?: string }) {
   async function send(q: string) {
     q = q.trim();
     if (!q || busy) return;
+    track("chat_message");
     const history: Line[] = [...lines, { role: "user", content: q }];
     setLines(history);
     setText("");
@@ -133,7 +135,7 @@ export function ChatWidget({ carBase = "/buy" }: { carBase?: string }) {
         )}
       </AnimatePresence>
 
-      <button onClick={() => setOpen(!open)} aria-label={open ? "Close chat" : "Chat with us"} aria-expanded={open}
+      <button onClick={() => { if (!open) track("chat_open"); setOpen(!open); }} aria-label={open ? "Close chat" : "Chat with us"} aria-expanded={open}
         className={`chat-fab fixed bottom-24 right-3 z-[45] grid h-14 w-14 place-items-center rounded-full bg-accent text-accent-fg shadow-[0_14px_34px_-10px_rgba(0,0,0,.55)] transition hover:scale-105 md:bottom-6 md:right-6 ${open ? "pointer-events-none scale-75 opacity-0" : ""}`}>
         <ChatIcon />
       </button>

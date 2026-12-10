@@ -1,0 +1,15 @@
+# Cloudflare Pages project for the live site: the static export in out/, the Functions in functions/,
+# the dashboard's database (D1) and photo storage (R2). See README → "Hosting on Cloudflare".
+name = "autobahn"
+pages_build_output_dir = "out"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "autobahn"
+database_id = "c01563ad-4438-4056-bb32-67ab2a68ba95"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "autobahn-media"

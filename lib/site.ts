@@ -1,49 +1,38 @@
 import { type Car, formatKm, formatPrice, fullTitle } from "./cars";
 import { type Filters, summary } from "./query";
+import reviewsRaw from "../data/reviews.json";
+import settingsRaw from "../data/settings.json";
+
+/** Contact details changed in the dashboard (Settings), pulled into data/settings.json on each build. */
+const live = settingsRaw as { phone?: string; hours?: string; maps?: string };
 
 export const SITE = {
   name: "Autobahn Cars",
   tagline: "Pre-owned cars, chosen with care.",
-  phone: "+91 98800 22254",
-  phoneRaw: "919880022254",
+  phone: live.phone ?? "+91 98800 22254",
+  phoneRaw: (live.phone ?? "+91 98800 22254").replace(/\D/g, "").replace(/^(?=\d{10}$)/, "91"),
   address: "8/A, 1st Stage, 1st Phase, BTM Ring Road, 27th Main Rd, opposite Gangothri Hospital, BTM Layout, Bengaluru 560068",
   addressShort: "BTM Layout, Bengaluru",
-  hours: "Mon–Sun, 10 am – 8 pm",
-  maps: "https://maps.app.goo.gl/HtC3VThAQE7QNcvH9",
+  hours: live.hours ?? "Mon–Sun, 10 am – 8 pm",
+  maps: live.maps ?? "https://maps.app.goo.gl/HtC3VThAQE7QNcvH9",
   mapEmbed:
     "https://www.google.com/maps?q=Autobahn+Cars+BTM+Ring+Road+27th+Main+BTM+Layout+Bengaluru+560068&output=embed",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://autobahn-prototypes.pages.dev",
+  // Address in parts, for search engines (same address as above).
+  street: "8/A, 1st Stage, 1st Phase, BTM Ring Road, 27th Main Rd, opposite Gangothri Hospital",
+  locality: "BTM Layout, Bengaluru",
+  region: "Karnataka",
+  postcode: "560068",
+  // Where this build is served (next.config.ts): https://autobahncars.in on Cloudflare, the local preview otherwise.
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:8788",
 };
 
-/** What every car comes with. Plain statements the showroom already makes, no superlatives. */
-export const PROMISES = [
-  { title: "Inspected before it's listed", body: "Every car is checked before it joins the showroom floor." },
-  { title: "Full history, shown upfront", body: "Service records and ownership history, before you ask." },
-  { title: "Finance and exchange", body: "Loans arranged through our partner lenders, and your current car taken in part-exchange." },
-  { title: "Test drive on your schedule", body: "Visit any day between 10 am and 8 pm, or ask us to bring the car to you." },
-];
+/** Search engines may index the site only on the real domain; test and local addresses stay out of results. */
+export const INDEXABLE = /^https:\/\/(www\.)?autobahncars\.in\/?$/.test(SITE.url);
 
-// Real customer reviews from the current site, lightly trimmed for length. Confirm with the client before launch.
-export const REVIEWS = [
-  {
-    name: "Sandeep Kumar",
-    car: "Maruti Brezza",
-    short: "I reached the showroom around 2 PM, and by 6 PM I was so satisfied that I completed the payment.",
-    body: "Their team patiently explained every detail of the car, offered me coffee, arranged a test drive, and shared the complete service and ownership history. They even helped me get the car inspected at a Maruti Suzuki service center on a Sunday, free of charge, which gave me complete confidence in the purchase.",
-  },
-  {
-    name: "Malur Jagdish",
-    car: null,
-    short: "He made sure that I was happy with the car before I finalized the deal.",
-    body: "Even though I have bought cars in the past with different dealers, Autobahn was the best experience I had. He was in touch even after delivery to make sure I made the right decision.",
-  },
-  {
-    name: "Tanmay Ghosh",
-    car: null,
-    short: "Very helpful and knowledgeable, guiding me through the entire buying process without any pressure.",
-    body: "The showroom offers a wide range of premium cars that cater to different tastes and budgets. They assisted me thoroughly with all the documentation, and their support continued even after the sale.",
-  },
-];
+// Customer reviews: published ones from the dashboard (data/reviews.json, pulled on each build). The first set came from
+// the current site, lightly trimmed for length.
+export type SiteReview = { name: string; car: string | null; short: string; body: string };
+export const REVIEWS = reviewsRaw as SiteReview[];
 
 // ---------- WhatsApp ----------
 export const wa = (text: string) => `https://wa.me/${SITE.phoneRaw}?text=${encodeURIComponent(text)}`;
@@ -82,14 +71,6 @@ export const waSell = (d: { make: string; model: string; year: string; km: strin
   );
 
 export const tel = `tel:+${SITE.phoneRaw}`;
-
-/** Garage "checkout": a viewing request for the saved cars at a chosen day and time. */
-export const waViewing = (list: Car[], base: string, when: string, name?: string) =>
-  wa(
-    `Hi Autobahn Cars, I'd like to see ${list.length === 1 ? "this car" : "these cars"} on ${when}:\n\n${list
-      .map((c, i) => `${i + 1}. ${fullTitle(c)} — ${formatPrice(c.price)}\n${origin()}${base === "/buy" ? "/buy" : `${base}/cars`}/${c.slug}/`)
-      .join("\n\n")}${name ? `\n\nName: ${name}` : ""}\n\nDoes that work?`,
-  );
 
 /** "Why Autobahn Cars", word for word from the current site (autobahncars.in). */
 export const WHY = [

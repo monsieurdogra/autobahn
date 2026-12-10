@@ -1,6 +1,6 @@
 # Inventory clean-up report
 
-Generated 2026-12-03 from https://autobahncars.in/api/vehicles (98 listings).
+Generated 2026-12-10 from https://autobahncars.in/api/vehicles (98 listings).
 
 - **91 cars** after merging 7 duplicate listings
 - Photos: 0 downloaded, 0 from backup, 0 failed; 8 cars have 1280px hero photos

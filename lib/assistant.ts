@@ -19,19 +19,23 @@ export const GREETING = "Hi! I can help you find a car, check prices, or answer 
 export const ESCALATE = "Let me connect you with an Autobahn advisor on WhatsApp for a more detailed answer.";
 export const SUGGESTIONS = ["Cars under ₹10 lakh", "Automatic SUVs", "Do you help with loans?", "Showroom timings"];
 
-const faq = (start: string) => FAQS.find((f) => f.q.startsWith(start))!.a;
+/** The FAQ answer on a topic. FAQs are edited in the dashboard, so match on words, and hand over if none fits. */
+const faq = (words: RegExp): Answer => {
+  const f = FAQS.find((x) => words.test(x.q));
+  return f ? { reply: f.a } : { reply: ESCALATE, handoff: true };
+};
 
 const TOPICS: [RegExp, () => Answer][] = [
   [/^(thanks|thank you|thx|ty|ok(ay)?|cool|great|nice|got it|perfect|bye|goodbye)\b[\s!.]*$/i, () => ({ reply: "Happy to help. Anything else you want to know about our cars?" })],
   [/\b(negotia\w*|discount|best price|final price|lowest price|reduce|bargain|offer)\b/i, () => ({ reply: "For the best price on a particular car, message us on WhatsApp and an advisor will talk it through with you.", handoff: true })],
-  [/\b(loan|finance|financ|emi|instal|down ?payment|interest)\w*/i, () => ({ reply: faq("Do you help with car loans") })],
-  [/\binsur\w*/i, () => ({ reply: faq("Can you sort out insurance") })],
-  [/\b(trade|exchange|part.?ex)\w*/i, () => ({ reply: faq("Can I trade in") })],
+  [/\b(loan|finance|financ|emi|instal|down ?payment|interest)\w*/i, () => faq(/loan|financ/i)],
+  [/\binsur\w*/i, () => faq(/insur/i)],
+  [/\b(trade|exchange|part.?ex)\w*/i, () => faq(/trade|exchange/i)],
   [/\b(sell|selling|quote|valuation|value my)\b/i, () => ({ reply: "We buy cars too. Share the make, model, year and kilometres on the Sell page and we'll come back with a fair offer. We handle the paperwork and pickup.", more: "/sell/" })],
   [/\b(test ?drive|drive it|try)\b/i, () => ({ reply: `Book a test drive any day, ${SITE.hours}. Tell us which car on WhatsApp and we'll have it ready when you arrive.`, handoff: true })],
   [/\b(time|timings?|hours?|open|opening|clos(e|ing)|when)\b/i, () => ({ reply: `We're open ${SITE.hours}.` })],
   [/\b(where|address|location|located|direction|map|reach)\b/i, () => ({ reply: `We're at ${SITE.address}.`, more: SITE.maps })],
-  [/\b(process|how (does|do) (it|i|buying)|steps|documents?|rc|transfer|paperwork)\b/i, () => ({ reply: faq("How does buying") })],
+  [/\b(process|how (does|do) (it|i|buying)|steps|documents?|rc|transfer|paperwork)\b/i, () => faq(/how does buying|process|how do i buy/i)],
   [/\b(phone|call|number|contact|whats ?app|talk|human|person|advisor)\b/i, () => ({ reply: `Call us on ${SITE.phone}, or tap WhatsApp below and an advisor will reply.`, handoff: true })],
   [/^(hi|hello|hey|namaste|good (morning|afternoon|evening))\b/i, () => ({ reply: GREETING })],
 ];

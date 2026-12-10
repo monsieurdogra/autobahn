@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
-import { BudgetSlider, budgetFilters, indexFor } from "@/components/night/budget";
+import { BudgetSlider, budgetFilters, indexFor } from "@/components/site/budget";
 import { EmptyState } from "@/components/shared/contact";
 import { SlidersIcon, XIcon } from "@/components/shared/icons";
 import { ShowMore, usePaged } from "@/components/shared/more";

@@ -1,16 +1,18 @@
 import type { NextConfig } from "next";
 
 /*
- * Two builds from one codebase:
- *  - default (`npm run build`): a fully static site in out/, for Cloudflare Pages. The chat's
- *    model call lives in functions/api/chat.ts, a Cloudflare Pages Function.
- *  - on Vercel (VERCEL=1, set by Vercel): a normal Next.js build, which serves the chat route
- *    app/api/chat/route.ts. The static export leaves that route out (it only answers POST).
+ * A fully static site in out/, served by Cloudflare Pages. The forms, the dashboard's API and the chat's model
+ * call are Cloudflare Pages Functions in functions/.
+ *
+ * NEXT_PUBLIC_SITE_URL is the site's own address, for canonical links, link previews, WhatsApp car links and the
+ * sitemap. The Cloudflare build sets it to https://autobahncars.in; that address alone lets search engines index
+ * the site. Local builds fall back to the local preview's address.
  */
-const onVercel = !!process.env.VERCEL;
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:8788";
 
 const nextConfig: NextConfig = {
-  ...(onVercel ? {} : { output: "export" as const }),
+  output: "export",
+  env: { NEXT_PUBLIC_SITE_URL: siteUrl.replace(/\/$/, "") },
   trailingSlash: true,
   images: { unoptimized: true },
   outputFileTracingRoot: __dirname,

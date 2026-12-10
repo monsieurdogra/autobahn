@@ -5,11 +5,10 @@ import { type Car, photo, photos } from "@/lib/cars";
 
 /**
  * Swipeable photo gallery (scroll-snap, works with touch, trackpad and the thumbnails).
- * `vtName` gives the first photo a view-transition-name so a card can morph into it (direction B).
  */
 export function Gallery({
-  car, className = "", aspect = "aspect-[4/3]", thumbs = true, vtName, rounded = "",
-}: { car: Car; className?: string; aspect?: string; thumbs?: boolean; vtName?: string; rounded?: string }) {
+  car, className = "", aspect = "aspect-[4/3]", thumbs = true, rounded = "",
+}: { car: Car; className?: string; aspect?: string; thumbs?: boolean; rounded?: string }) {
   const track = useRef<HTMLDivElement>(null);
   const [i, setI] = useState(0);
   const list = photos(car);
@@ -42,7 +41,6 @@ export function Gallery({
               loading={n === 0 ? "eager" : "lazy"}
               fetchPriority={n === 0 ? "high" : "low"}
               className={`${aspect} w-full shrink-0 snap-center object-cover`}
-              style={n === 0 && vtName ? { viewTransitionName: vtName } : undefined}
             />
           ))}
         </div>

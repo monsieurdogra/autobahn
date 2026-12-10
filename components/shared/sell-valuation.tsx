@@ -2,13 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { addSellLead } from "@/lib/admin-data";
+import { HONEYPOT, phoneOk, sendLead, sendLeadPhoto } from "@/lib/leads";
 import { wa } from "@/lib/site";
 import { ArrowRight, WhatsAppIcon, XIcon } from "./icons";
+import { track } from "@/lib/analytics";
 
 /*
  * Sell your car: the same fields as the live site's form (autobahncars.in/sell-your-car), in the same order.
- * There is no backend in the prototype: the request is saved to the demo admin's Sell leads (this browser only)
- * and the visitor is offered WhatsApp with every detail filled in, to send the photos.
+ * The photos and the request go to the dashboard's Sell leads (functions/api/leads). With no backend (local
+ * builds) it lands in the demo dashboard in this browser, and the visitor is offered WhatsApp with every detail.
  */
 const FUELS = ["Petrol", "Diesel", "Hybrid", "Electric", "CNG"];
 const GEARBOXES = ["Automatic", "Manual", "AMT", "CVT", "DCT"];
@@ -58,7 +60,11 @@ const message = (d: Data, photos: number) => {
 
 export function SellValuation({ className = "" }: { className?: string }) {
   const [d, setD] = useState<Data>(EMPTY);
-  const [photos, setPhotos] = useState<{ url: string; name: string }[]>([]);
+  const [photos, setPhotos] = useState<{ url: string; name: string; file: File }[]>([]);
+  const [bot, setBot] = useState("");
+  const [busy, setBusy] = useState("");
+  const [err, setErr] = useState("");
+  const [viaWhatsApp, setViaWhatsApp] = useState(false);
   const [note, setNote] = useState("");
   const [over, setOver] = useState(false);
   const [sent, setSent] = useState(false);
@@ -75,16 +81,30 @@ export function SellValuation({ className = "" }: { className?: string }) {
     const ok = [...files].filter((f) => /^image\/(jpeg|png|webp)$/.test(f.type) && f.size <= MAX_MB * 1024 * 1024);
     const room = MAX_PHOTOS - photos.length;
     setNote(ok.length < files.length ? `Only JPG, PNG or WEBP up to ${MAX_MB}MB each.` : ok.length > room ? `Up to ${MAX_PHOTOS} photos.` : "");
-    setPhotos([...photos, ...ok.slice(0, room).map((f) => ({ url: URL.createObjectURL(f), name: f.name }))]);
+    setPhotos([...photos, ...ok.slice(0, room).map((f) => ({ url: URL.createObjectURL(f), name: f.name, file: f }))]);
   }
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    addSellLead({
-      name: d.name.trim(), phone: d.phone.trim(),
-      car: [d.year, d.brand, d.model, d.variant].filter(Boolean).join(" "),
+    if (!phoneOk(d.phone)) return setErr("Add a 10-digit mobile number so we can call you.");
+    setErr("");
+    const car = [d.year, d.brand, d.model, d.variant].map((x) => x.trim()).filter(Boolean).join(" ");
+    const lead = {
+      name: d.name.trim(), phone: d.phone.trim(), email: d.email.trim(), city: d.city.trim(), car, regYear: d.regYear, regNo: d.regNo, colour: d.colour,
       km: Number(d.km) || 0, fuel: d.fuel, transmission: d.transmission, owner: d.owner, condition: d.condition, expected: Number(d.price) || 0,
-    });
+    };
+    const keys: string[] = [];
+    for (const [i, p] of photos.entries()) {
+      setBusy(`Uploading photo ${i + 1} of ${photos.length}…`);
+      const k = await sendLeadPhoto(p.file);
+      if (k) keys.push(k);
+    }
+    setBusy("Sending…");
+    const r = await sendLead("sell", { ...lead, photos: keys }, bot);
+    setBusy("");
+    if (!r.ok && !r.offline) return setErr(r.error);
+    if (!r.ok) { addSellLead(lead); setViaWhatsApp(true); } // no backend: demo dashboard + WhatsApp
+    track("sell_request", { brand: d.brand.trim(), condition: d.condition, photos: photos.length });
     setSent(true);
   }
 
@@ -93,18 +113,21 @@ export function SellValuation({ className = "" }: { className?: string }) {
       <div className={`text-center ${className}`}>
         <p className="text-[22px] font-bold">Thanks, {d.name.split(" ")[0] || "we have it"}.</p>
         <p className="mx-auto mt-3 max-w-sm text-[15px] leading-relaxed text-muted">
-          We&apos;ll get in touch with a transparent, no-pressure offer. To speed it up, send the photos on WhatsApp.
+          {viaWhatsApp
+            ? "We'll get in touch with a transparent, no-pressure offer. To speed it up, send the photos on WhatsApp."
+            : "We have your details and photos. We'll get in touch with a transparent, no-pressure offer."}
         </p>
-        <a href={wa(message(d, photos.length))} target="_blank" rel="noopener" className="mt-6 inline-flex h-12 items-center gap-2 rounded-full bg-wa px-6 text-[15px] font-bold text-white">
-          <WhatsAppIcon size={18} /> Send on WhatsApp
+        <a href={wa(message(d, viaWhatsApp ? photos.length : 0))} target="_blank" rel="noopener" className="mt-6 inline-flex h-12 items-center gap-2 rounded-full bg-wa px-6 text-[15px] font-bold text-white">
+          <WhatsAppIcon size={18} /> {viaWhatsApp ? "Send on WhatsApp" : "Message us on WhatsApp"}
         </a>
-        <button onClick={() => { setSent(false); setD(EMPTY); setPhotos([]); }} className="mt-4 block w-full text-[13px] font-semibold text-muted hover:text-fg">Value another car</button>
+        <button onClick={() => { setSent(false); setD(EMPTY); setPhotos([]); setViaWhatsApp(false); }} className="mt-4 block w-full text-[13px] font-semibold text-muted hover:text-fg">Value another car</button>
       </div>
     );
   }
 
   return (
-    <form onSubmit={submit} className={`grid gap-9 ${className}`}>
+    <form onSubmit={submit} className={`relative grid gap-9 ${className}`}>
+      <input {...HONEYPOT} value={bot} onChange={(e) => setBot(e.target.value)} />
       <Group title="About you">
         <F label="Full Name" required><input required autoComplete="name" value={d.name} onChange={set("name")} className="field" /></F>
         <F label="Phone" required><input required type="tel" inputMode="tel" autoComplete="tel" value={d.phone} onChange={set("phone")} className="field" /></F>
@@ -169,7 +192,12 @@ export function SellValuation({ className = "" }: { className?: string }) {
         )}
       </div>
 
-      <button type="submit" className="ink-btn h-14 w-full md:w-auto md:justify-self-start md:px-10">Request Valuation <ArrowRight size={18} /></button>
+      <div className="grid gap-3">
+        {err && <p role="alert" className="text-[14px] font-semibold text-accent">{err}</p>}
+        <button type="submit" disabled={!!busy} className="ink-btn h-14 w-full md:w-auto md:justify-self-start md:px-10">
+          {busy || <>Request Valuation <ArrowRight size={18} /></>}
+        </button>
+      </div>
     </form>
   );
 }
