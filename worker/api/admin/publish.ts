@@ -1,7 +1,7 @@
 import { publishState, putSetting } from "../../_lib/db";
 import { type Ctx, json, now } from "../../_lib/env";
 
-/** GET: is there anything to publish? POST: rebuild the public site from the dashboard (Pages deploy hook, about 3 minutes). */
+/** GET: is there anything to publish? POST: rebuild the public site from the dashboard (Workers Builds deploy hook, a few minutes). */
 export const onRequestGet = async ({ env }: Ctx) => json(await publishState(env.DB));
 
 export const onRequestPost = async ({ env, data }: Ctx) => {

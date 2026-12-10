@@ -17,7 +17,7 @@ export default function Home() {
       {/* the rest of the page slides up over the pinned hero */}
       <div className="relative z-10 -mt-16 overflow-hidden rounded-t-[28px] border-t border-line bg-bg md:rounded-t-[40px]">
         <TrendingSection />
-        <PhotoBand name="dash" title="Checked before it's listed"
+        <PhotoBand name="audi" title="Checked before it's listed"
           body="Every car we procure is checked, from its paperwork to a test drive, before it is offered for sale."
           href="/inspection/" className="mt-6 md:mt-10" />
         <FinderSection />

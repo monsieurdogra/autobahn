@@ -10,13 +10,13 @@ import { ArrowRight } from "@/components/shared/icons";
  * see README → Images. Only makes the showroom sells; no showroom or people shots, so nothing passes for theirs.
  */
 export const STOCK = {
-  dash: { alt: "Mercedes-Benz dashboard and steering wheel at night", pos: "50% 62%" },
   tan: { alt: "Audi cabin with tan leather seats", pos: "50% 55%" },
   wheel: { alt: "A hand on a Mercedes-Benz steering wheel", pos: "50% 50%" },
   seats: { alt: "Quilted black leather seats", pos: "50% 45%" },
   gear: { alt: "Automatic gear selector", pos: "50% 50%" },
   cabin: { alt: "Audi Q7 cabin from the back seat", pos: "50% 55%" },
   amg: { alt: "White Mercedes-AMG GT outside a glass building", pos: "62% 60%" },
+  audi: { alt: "White Audi Sportback on a country road in daylight", pos: "22% 60%" },
 } as const;
 export type StockName = keyof typeof STOCK;
 
@@ -46,10 +46,10 @@ export function PhotoBand({ name, title, body, href, cta = "Explore", className 
       <motion.div className="absolute inset-x-0 -inset-y-[10%]" style={reduce ? undefined : { y }}>
         <StockImg name={name} />
       </motion.div>
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(10,10,11,.55)_0%,transparent_22%,transparent_55%,rgba(10,10,11,.85)_100%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(10,10,11,.35)_0%,transparent_18%,transparent_62%,rgba(10,10,11,.55)_100%)]" />
       {title && (
         <div className="wrap relative flex h-full items-end pb-8 md:pb-14">
-          <div className="max-w-md rounded-[22px] border border-white/15 bg-black/45 p-6 text-white backdrop-blur-xl md:p-8">
+          <div className="max-w-md rounded-[22px] border border-white/15 bg-black/40 p-6 text-white backdrop-blur-xl md:p-8">
             <h2 className="font-display text-[28px] leading-[1.05] md:text-[36px]">{title}</h2>
             {body && <p className="mt-3 text-[15px] leading-relaxed text-white/75">{body}</p>}
             {href && (

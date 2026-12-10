@@ -1,6 +1,6 @@
 # Autobahn Cars
 
-The website for Autobahn Cars, a pre-owned and luxury car showroom in BTM Layout, Bengaluru (autobahncars.in), with its staff dashboard at `/admin/`. A static Next.js site on Cloudflare Pages, with Cloudflare Functions for the forms and the dashboard.
+The website for Autobahn Cars, a pre-owned and luxury car showroom in BTM Layout, Bengaluru (autobahncars.in), with its staff dashboard at `/admin/`. A static Next.js site served by one Cloudflare Worker, whose code handles the forms and the dashboard.
 
 ## Pages
 
@@ -42,13 +42,13 @@ Environment variables (set on the host, never in the code):
 | `CHAT_API_BASE` | `https://api.deepseek.com` | For Qwen: `https://dashscope-intl.aliyuncs.com/compatible-mode/v1` |
 | `CHAT_MODEL` | `deepseek-chat` | For Qwen: `qwen-flash` |
 
-`/api/chat` is `functions/api/chat.ts`, a Cloudflare Pages Function. It can be switched off in the dashboard (Assistant).
+`/api/chat` is `worker/api/chat.ts`, part of the Worker. It can be switched off in the dashboard (Assistant).
 
 ## Dashboard (`/admin/`) and forms
 
 The dashboard runs in two modes, chosen automatically:
 
-- **Live** (on Cloudflare, with the Functions in `functions/`): staff sign in through Cloudflare Access. Cars, reviews, FAQs, contact details and assistant settings are kept in D1, car photos in R2. Website forms land here: Sell your car (with private photos), test drives, enquiries and loan checks.
+- **Live** (on Cloudflare, with the Worker's code in `worker/`): staff sign in through Cloudflare Access. Cars, reviews, FAQs, contact details and assistant settings are kept in D1, car photos in R2. Website forms land here: Sell your car (with private photos), test drives, enquiries and loan checks.
 - **Demo** (anywhere without the backend, e.g. `npm run dev`): a click-through demo. Any email and a 4+ character password signs in, changes stay in that browser (localStorage), and the leads are made-up people (`@example.com`, `+91 90000 …`). No real customer data from the client's screen recording is used. The CarTrade import and photo import are mock screens, shown only in demo.
 
 On the public site, if the backend can't be reached, the forms fall back to WhatsApp with the details prefilled.
@@ -59,11 +59,13 @@ Backend files:
 
 | | |
 |---|---|
-| `functions/api/leads/` | form submissions (rate-limited per visitor, bot field, validation) and lead photo upload |
-| `functions/api/admin/` | the dashboard's API: state, records, settings, car photo upload, private lead photos, publish. `_middleware.ts` refuses anyone not signed in |
-| `functions/_lib/access.ts` | checks the Cloudflare Access token (second lock behind Access itself) |
-| `functions/api/content.ts` | the public content the build pulls (Available and Reserved cars, published reviews, FAQs, contact details) |
-| `functions/media/` | car photos from R2, at `/media/cars/…` |
+| `wrangler.toml` | the Worker: `out/` as its static assets (with `_redirects` and the 404 page), `/api/*` and `/media/*` to the code, the D1 and R2 bindings |
+| `worker/index.ts` | the router: matches `/api/*` and `/media/*` to the handlers below; everything else is the static site |
+| `worker/api/leads.ts`, `lead-photo.ts` | form submissions (rate-limited per visitor, bot field, validation) and lead photo upload |
+| `worker/api/admin/` | the dashboard's API: state, records, settings, car photo upload, private lead photos, publish. `guard.ts` refuses anyone not signed in |
+| `worker/_lib/access.ts` | checks the Cloudflare Access token (second lock behind Access itself) |
+| `worker/api/content.ts` | the public content the build pulls (Available and Reserved cars, published reviews, FAQs, contact details) |
+| `worker/media.ts` | car photos from R2, at `/media/cars/…` |
 | `migrations/` | D1 tables (`0001_init.sql`) and the starting content (`0002_seed.sql`: the current 91 cars, reviews, FAQs; no leads), made by `npm run seed` |
 
 **Running it locally:**
@@ -79,12 +81,12 @@ npm run dev:full                                          # build + http://local
 What's needed: a Cloudflare account (free plan is enough), the GitHub repo, and access to the domain at GoDaddy.
 
 1. **Database and photo storage.** `npx wrangler login`, then `npx wrangler d1 create autobahn` and put the id it prints into `wrangler.toml`. `npx wrangler r2 bucket create autobahn-media`. Load the tables and starting content: `npx wrangler d1 migrations apply autobahn --remote`.
-2. **Pages project.** Workers & Pages → Create → Pages → connect the GitHub repo. Project name `autobahn`, build command `npm run build`, output folder `out`. The D1 and R2 bindings come from `wrangler.toml`.
-3. **Build variables** (Settings → Variables): `NEXT_PUBLIC_SITE_URL=https://autobahncars.in`, and `NEXT_PUBLIC_GA_ID` once GA4 exists. Leave `CONTENT_URL` out for the first build: the first deploy has no `/api/content` yet.
-4. **Staff sign-in.** Zero Trust → Access → Applications → Self-hosted, for `autobahncars.in/admin` and `autobahncars.in/api/admin` (and the same on `autobahn.pages.dev`), with a policy listing the owner's and sales staff's emails (one-time code by email). Copy the application's Audience (AUD) tag. In Pages, also turn on Access for preview deployments.
-5. **Function secrets** (Settings → Variables, encrypted): `ACCESS_TEAM` (the team name, the part before `.cloudflareaccess.com`), `ACCESS_AUD`, and optionally `CHAT_API_KEY` (plus `CHAT_API_BASE` / `CHAT_MODEL`).
-6. **Publish button.** Settings → Builds → Deploy hooks → add one for the production branch, and save its URL as the secret `DEPLOY_HOOK_URL`. Then set `CONTENT_URL=https://autobahncars.in/api/content` (or the `pages.dev` address until the domain moves) and redeploy. From now on every build uses the dashboard's content. If that address can't be reached, the build fails rather than publishing an empty site.
-7. **Domain.** Add `autobahncars.in` to Cloudflare and change the nameservers at GoDaddy to Cloudflare's, then add it as a custom domain on the Pages project (and `www`, redirecting to the bare domain). Move any email (MX) records across first.
+2. **The Worker** (`autobahn`, test address `https://autobahn.nishithauthappa97.workers.dev`). It's defined by `wrangler.toml`; connect it to GitHub in the Worker's Settings → Build → Connect: repo `monsieurdogra/autobahn`, branch `main`, build command `npm run build`, deploy command `npx wrangler deploy` (the default). Every push to `main` then builds and deploys.
+3. **Variables.** None are needed for the first build: on Workers Builds the site's address defaults to `https://autobahncars.in`. Later, add `NEXT_PUBLIC_GA_ID` under Settings → Build → **Build variables** once GA4 exists. Leave `CONTENT_URL` out for the first build: the first deploy has no `/api/content` yet.
+4. **Staff sign-in.** Zero Trust → Access → Applications → Self-hosted, for `autobahncars.in/admin` and `autobahncars.in/api/admin`, with a policy listing the owner's and sales staff's emails (one-time code by email). Copy the application's Audience (AUD) tag. On the Worker, turn on Access for its `workers.dev` and preview addresses too (Settings → Domains & Routes).
+5. **Secrets** (the Worker's Settings → Variables and Secrets, type Secret): `ACCESS_TEAM` (the team name, the part before `.cloudflareaccess.com`), `ACCESS_AUD`, and optionally `CHAT_API_KEY` (plus `CHAT_API_BASE` / `CHAT_MODEL`). Secrets survive deploys; plain variables would be replaced by `wrangler.toml`.
+6. **Publish button.** Settings → Build → Deploy Hooks → add one for `main`, and save its URL as the secret `DEPLOY_HOOK_URL`. Then add the **build variable** `CONTENT_URL=https://autobahncars.in/api/content` (or `https://autobahn.nishithauthappa97.workers.dev/api/content` until the domain moves) and redeploy. From now on every build uses the dashboard's content. If that address can't be reached, the build fails rather than publishing an empty site.
+7. **Domain.** Add `autobahncars.in` to Cloudflare and change the nameservers at GoDaddy to Cloudflare's, then add `autobahncars.in` and `www.autobahncars.in` as custom domains on the Worker (Settings → Domains & Routes), with `www` redirecting to the bare domain. The domain has no email (MX) records to move.
 8. Then the SEO and analytics steps below.
 
 ## Commands
@@ -92,14 +94,14 @@ What's needed: a Cloudflare account (free plan is enough), the GitHub repo, and 
 ```bash
 npm install
 npm run dev        # http://localhost:3000 (no backend: forms fall back to WhatsApp, the dashboard is the demo)
-npm run dev:full   # build, then the site with its backend on http://localhost:8788: see Dashboard above
+npm run dev:full   # build, then the site with its backend (the Worker, locally) on http://localhost:8788: see Dashboard above
 npm run build      # static site in out/ (pulls the dashboard's content first when CONTENT_URL is set)
 npm run lint
 npm run seed       # rewrite migrations/0002_seed.sql from data/ (only before the first remote migration)
 npm run data       # the original import from the old site's API (uses cache; add -- --refresh to re-fetch)
 ```
 
-`NEXT_PUBLIC_SITE_URL` is the site's own address (canonical links, link previews, WhatsApp car links, sitemap). Cloudflare builds set it to `https://autobahncars.in`; local builds use `http://localhost:8788`.
+The site's own address (canonical links, link previews, WhatsApp car links, sitemap) is `https://autobahncars.in` on Cloudflare's build and `http://localhost:8788` locally; `NEXT_PUBLIC_SITE_URL` overrides it.
 
 ## SEO
 
@@ -108,7 +110,7 @@ npm run data       # the original import from the old site's API (uses cache; ad
 - **Link previews**: each car has its own image (`public/og/<slug>.jpg`). Every other page uses `public/og/home.jpg`.
 - **Structured data** (schema.org): the showroom as an `AutoDealer` on every page, with address, phone, hours and map. Each car page adds a `Car` with its offer (price in INR, in stock or reserved) and breadcrumbs. FAQs are left out on purpose: they're placeholders, and Google no longer shows FAQ results for most sites.
 - **Sitemap and robots**: `app/sitemap.ts` lists home, buy, sell, compare, finance, loan eligibility, inspection, about, visit and every car with its first photo. `app/robots.ts` keeps `/admin/` and `/api/` out.
-- **Redirects from the old site**: `scripts/redirects.mjs` runs before each build and writes `public/_redirects` (Cloudflare Pages). It maps `/cars/<old-slug>` → `/buy/<slug>/` (renamed and merged cars from `data/redirects.json`), `/cars` → `/buy/`, `/sell-your-car` → `/sell/`, `/latest-arrivals` and `/test-drive` → `/buy/`, `/emi-calculator` → `/finance/`, `/contact` → `/visit/` (`/about` is `/about/` here too), and the old admin login → `/admin/`. All are 301s.
+- **Redirects from the old site**: `scripts/redirects.mjs` runs before each build and writes `public/_redirects` (applied by the Worker's static assets). It maps `/cars/<old-slug>` → `/buy/<slug>/` (renamed and merged cars from `data/redirects.json`), `/cars` → `/buy/`, `/sell-your-car` → `/sell/`, `/latest-arrivals` and `/test-drive` → `/buy/`, `/emi-calculator` → `/finance/`, `/contact` → `/visit/` (`/about` is `/about/` here too), and the old admin login → `/admin/`. All are 301s.
 
 ## Analytics
 
@@ -127,14 +129,14 @@ Each event carries `page_type` (home, list, car, sell, compare, visit, other), `
 
 ## Launch checklist (SEO and analytics)
 
-1. Build with `NEXT_PUBLIC_SITE_URL=https://autobahncars.in` and `NEXT_PUBLIC_GA_ID=G-…` (Cloudflare build variables).
+1. Add `NEXT_PUBLIC_GA_ID=G-…` as a build variable on the Worker (the address is already `https://autobahncars.in` on Cloudflare's build).
 2. In GA4 (Admin → Events), mark `whatsapp_click`, `call_click` and `sell_request` as key events.
 3. In Google Search Console, add `autobahncars.in` as a Domain property (a TXT record at GoDaddy), then submit `https://autobahncars.in/sitemap.xml`. If DNS can't be used, set `NEXT_PUBLIC_GSC_VERIFICATION` to the HTML-tag code instead.
 4. Update the Google Business Profile's website link, and link GA4 to Search Console.
 5. Add a privacy policy page before turning analytics on (GA's terms require one), written with the owner.
 
 ## Images and logos
-- Stock photos (`public/stock/`), all free for commercial use without attribution. Interiors and one exterior, only makes the showroom sells, and no showroom or people shots so nothing passes for theirs (`components/site/photo-band.tsx`): `dash` Mercedes dashboard (Unsplash photo-1704932500000), `tan` Audi tan cabin (photo-1649136378672), `wheel` Mercedes S-Class wheel (photo-1432462770865), `seats` quilted seats (photo-1605437241278), `gear` gear selector (photo-1652509959348), `cabin` Audi Q7 cabin (photo-1662641220355), `amg` Mercedes-AMG GT (Pexels 28891882, also on the current site). Also: red BMW M4 front-on with its angel eyes on (Pexels, the home page's hero: `m4-*.webp`, plus `m4-lights-*.webp`, a lights-only copy made from it for the rings and brows). Everything else is the showroom's own photos.
+- Stock photos (`public/stock/`), all free for commercial use without attribution. Interiors and two exteriors, only makes the showroom sells, and no showroom or people shots so nothing passes for theirs (`components/site/photo-band.tsx`): `audi` white Audi RS 5 Sportback in daylight (Pexels 11960322, Deane Bayas; the home page's "Checked before it's listed" band), `tan` Audi tan cabin (photo-1649136378672), `wheel` Mercedes S-Class wheel (photo-1432462770865), `seats` quilted seats (photo-1605437241278), `gear` gear selector (photo-1652509959348), `cabin` Audi Q7 cabin (photo-1662641220355), `amg` Mercedes-AMG GT (Pexels 28891882, also on the current site). Also: red BMW M4 front-on with its angel eyes on (Pexels, the home page's hero: `m4-*.webp`, plus `m4-lights-*.webp`, a lights-only copy made from it for the rings and brows). Everything else is the showroom's own photos.
 - Brand logos (`lib/brand-logos.json`, `components/site/logos.tsx`) come from Simple Icons (CC0 artwork; the marks belong to the makers). Mercedes-Benz, Land Rover, Lexus, Jaguar and Mahindra are simple stand-ins: replace them with official artwork before launch.
 - The 2022 Mercedes-Benz EQS's main photo has black bars baked in on the current site; it's kept out of the big photo tiles (`LETTERBOXED` in `lib/site-data.ts`) but should be re-shot or re-cropped.
 

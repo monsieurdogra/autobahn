@@ -1,4 +1,4 @@
-import type { Ctx } from "../_lib/env";
+import type { Ctx } from "./_lib/env";
 
 /** GET /media/<key>: photos uploaded from the dashboard, from R2. Keys never change, so they cache for a year. */
 export const onRequestGet = async ({ env, params }: Ctx<"path">) => {

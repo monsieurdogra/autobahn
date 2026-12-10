@@ -1,5 +1,5 @@
-import { type Ctx, json } from "../../_lib/env";
-import { tooMany } from "./index";
+import { type Ctx, json } from "../_lib/env";
+import { tooMany } from "./leads";
 
 /** POST /api/leads/photo: one Sell-your-car photo (resized to WebP in the browser). Private: only staff can view it. */
 export const onRequestPost = async ({ request, env }: Ctx) => {

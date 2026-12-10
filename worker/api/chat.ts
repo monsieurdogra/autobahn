@@ -3,8 +3,8 @@ import { getSetting } from "../_lib/db";
 import type { Env } from "../_lib/env";
 
 /**
- * Cloudflare Pages Function for the live site: POST /api/chat.
- * Set CHAT_API_KEY (and optionally CHAT_API_BASE, CHAT_MODEL) in the Pages project's settings.
+ * POST /api/chat on the live site.
+ * Set CHAT_API_KEY (and optionally CHAT_API_BASE, CHAT_MODEL) in the Worker's settings.
  * Turning the assistant off in the dashboard (AI assistant) leaves only the built-in replies and the WhatsApp hand-over.
  */
 export const onRequestPost = async ({ request, env }: { request: Request; env: Env }) => {

@@ -1,6 +1,6 @@
 /*
- * The few Cloudflare types the Functions use, declared here so the project needs no extra type package.
- * Bindings come from wrangler.toml (DB, MEDIA); secrets from the Pages project's settings (or .dev.vars locally).
+ * The few Cloudflare types the Worker uses, declared here so the project needs no extra type package.
+ * Bindings come from wrangler.toml (DB, MEDIA, ASSETS); secrets from the Worker's settings (or .dev.vars locally).
  */
 export type D1Result<T> = { results: T[] };
 export type D1Stmt = {
@@ -20,10 +20,12 @@ export type R2 = {
 export type Env = {
   DB: D1;
   MEDIA: R2;
+  /** The static site in out/. */
+  ASSETS: { fetch: (request: Request) => Promise<Response> };
   /** Cloudflare Access: the team name (<team>.cloudflareaccess.com) and the dashboard application's AUD tag. */
   ACCESS_TEAM?: string;
   ACCESS_AUD?: string;
-  /** Pages deploy hook: rebuilds the public site from the dashboard's data. */
+  /** Workers Builds deploy hook: rebuilds the public site from the dashboard's data. */
   DEPLOY_HOOK_URL?: string;
   /** Local development only (.dev.vars): skips the Access check and signs in as this address. */
   DEV_ADMIN_EMAIL?: string;

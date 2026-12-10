@@ -153,12 +153,12 @@ export function SellSection() {
 export function FinanceSection() {
   const price = 2000000;
   const rows = [["Car price", inr(price)], ["Down payment", inr(price * 0.2)]];
-  const card = "group relative flex flex-col overflow-hidden rounded-[26px] border border-white/15 bg-black/55 p-6 text-white backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:border-white/35 md:p-8";
+  const card = "group relative flex flex-col overflow-hidden rounded-[26px] border border-white/15 bg-black/40 p-6 text-white backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:border-white/35 md:p-8";
   const go = "mt-6 inline-flex items-center gap-1.5 text-[15px] font-semibold";
   return (
     <section className="relative overflow-hidden py-16 md:py-28">
       <div className="absolute inset-0"><StockImg name="tan" /></div>
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(10,10,11,.75),rgba(10,10,11,.35)_40%,rgba(10,10,11,.8))]" />
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(10,10,11,.55),rgba(10,10,11,.1)_35%,rgba(10,10,11,.15)_70%,rgba(10,10,11,.6))]" />
       <div className="wrap relative">
         <h2 className="font-display text-[34px] leading-[1.02] text-white md:text-[52px]">Finance</h2>
         <p className="mt-3 max-w-md text-[16px] leading-relaxed text-white/75">Preferred lender relationships to help you drive away on comfortable terms.</p>

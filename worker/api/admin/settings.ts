@@ -1,5 +1,5 @@
-import { putSetting } from "../../../_lib/db";
-import { type Ctx, SETTING_KEYS, json } from "../../../_lib/env";
+import { putSetting } from "../../_lib/db";
+import { type Ctx, SETTING_KEYS, json } from "../../_lib/env";
 
 /** PUT /api/admin/settings/settings or /assistant: the showroom's details, the chat assistant's settings. */
 export const onRequestPut = async (ctx: Ctx<"key">) => {

@@ -1,5 +1,5 @@
-import { deleteRecord, putRecord, putSetting } from "../../../../_lib/db";
-import { type Ctx, KINDS, type Kind, SITE_KINDS, json, now } from "../../../../_lib/env";
+import { deleteRecord, putRecord, putSetting } from "../../_lib/db";
+import { type Ctx, KINDS, type Kind, SITE_KINDS, json, now } from "../../_lib/env";
 
 /** PUT /api/admin/records/<kind>/<id> saves one record; DELETE removes it. */
 const parse = (ctx: Ctx<"kind" | "id">) => {

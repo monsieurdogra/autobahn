@@ -1,5 +1,5 @@
-import { putRecord } from "../../_lib/db";
-import { type Ctx, type D1, json, now } from "../../_lib/env";
+import { putRecord } from "../_lib/db";
+import { type Ctx, type D1, json, now } from "../_lib/env";
 
 /*
  * POST /api/leads: the public site's forms. Each lands in the dashboard as New:
