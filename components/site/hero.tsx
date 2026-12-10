@@ -35,7 +35,7 @@ export function Hero() {
         </p>
         <div className="s-rise mt-8 flex gap-3" style={d(3.4)}>
           <Link href="/buy/" className="ink-btn h-12 px-7 md:h-14 md:px-9">Explore <ArrowRight size={18} /></Link>
-          <Link href="#sell" className="ghost-btn h-12 !border-white/35 px-7 hover:!border-white md:h-14 md:px-9">Sell</Link>
+          <Link href="/sell/" className="ghost-btn h-12 !border-white/35 px-7 hover:!border-white md:h-14 md:px-9">Sell</Link>
         </div>
       </motion.div>
     </section>

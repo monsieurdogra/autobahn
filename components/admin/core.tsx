@@ -16,11 +16,13 @@ import { Empty, Field, PageHead, StatusSelect, Tabs, btnLine, btnRed, card, inr,
 export function SignIn() {
   const router = useRouter();
   const { meta } = useAdmin();
-  // live: Cloudflare Access does the sign-in before this page loads
-  useEffect(() => { if (meta.mode === "live") router.replace("/admin/dashboard/"); }, [meta.mode, router]);
+  // with a backend, Cloudflare Access does the sign-in (a one-time code by email) before this page loads:
+  // the password form below is only for the demo that runs without one
+  useEffect(() => { if (meta.mode !== "loading" && meta.mode !== "demo") router.replace("/admin/dashboard/"); }, [meta.mode, router]);
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [err, setErr] = useState("");
+  if (meta.mode !== "demo") return <main className="min-h-screen bg-[#f5f5f6]" />;
   return (
     <main className="grid min-h-screen bg-[#f5f5f6] lg:grid-cols-2">
       <div className="relative hidden overflow-hidden bg-[#0b0b0c] lg:block">

@@ -8,7 +8,7 @@ export const metadata = pageMeta({ ...HOME, path: "/", absolute: true });
 
 /**
  * The home page: the car full-bleed with the copy and CTAs on it; then trending, an interior photo (inspection),
- * finder, brands on white, compare, finance (EMI and eligibility cards on an interior photo), why on white, reviews, sell on red, FAQs.
+ * finder, brands on white, compare, finance (EMI and eligibility cards on an interior photo), sell on red (links to /sell/), why on white, reviews, FAQs.
  */
 export default function Home() {
   return (
@@ -24,9 +24,9 @@ export default function Home() {
         <BrandsSection />
         <CompareSection />
         <FinanceSection />
+        <SellSection />
         <WhySection />
         <ReviewsSection />
-        <SellSection />
         <Faqs />
       </div>
     </main>

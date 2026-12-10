@@ -156,7 +156,7 @@ export function PhotoImport() {
 // ---------------------------------------------------------------- settings
 
 export function SettingsPage() {
-  const { state, update } = useAdmin();
+  const { state, update, meta } = useAdmin();
   const toast = useToast();
   const [d, setD] = useState<AdminState["settings"] | null>(null);
   if (!state) return null;
@@ -195,6 +195,12 @@ export function SettingsPage() {
             ))}
           </div>
         </section>
+        {meta.mode === "live" ? (
+          <section className={box}>
+            <h2 className="mb-3 text-[16px] font-bold">Sign-in</h2>
+            <p className="text-[14px] leading-relaxed text-[#6b6b73]">There are no passwords. Staff enter their email and Cloudflare sends a one-time code to that inbox; only emails on the staff list get a code. To add or remove someone, edit the list in Cloudflare: Zero Trust → Access → Applications → the dashboard app → Policies.</p>
+          </section>
+        ) : (
         <section className={box}>
           <h2 className="mb-5 text-[16px] font-bold">Change sign-in details</h2>
           <form onSubmit={(e) => { e.preventDefault(); (e.target as HTMLFormElement).reset(); toast("Sign-in details updated"); }} className="grid gap-4 sm:grid-cols-3">
@@ -204,6 +210,7 @@ export function SettingsPage() {
             <div><button className={btnLine}>Update</button></div>
           </form>
         </section>
+        )}
       </div>
     </>
   );

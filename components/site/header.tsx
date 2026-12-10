@@ -132,9 +132,11 @@ export function SiteHeader() {
         <div className="mx-auto flex h-16 max-w-[1360px] items-center gap-6 px-5 md:h-[72px] md:px-10">
           <Link href="/" aria-label="Autobahn Cars & Wheels, home" className="flex shrink-0 items-center gap-3"><Logo className="h-11 w-11 md:h-[52px] md:w-[52px]" /><Wordmark /></Link>
 
-          <SiteSearch tone={overlay ? "dark" : "light"} className="hidden w-full max-w-[380px] xl:block" />
+          <div className="hidden min-w-0 flex-1 justify-center xl:flex">
+            <SiteSearch tone={overlay ? "dark" : "light"} className="w-full max-w-[420px]" />
+          </div>
 
-          <nav aria-label="Main" className={`hidden items-center gap-7 text-[14px] font-medium lg:flex ml-auto`}>
+          <nav aria-label="Main" className="hidden items-center gap-7 text-[14px] font-medium lg:ml-auto lg:flex xl:ml-0">
             {NAV.map((n) => "items" in n
               ? <NavMenu key={n.label} label={n.label} items={n.items} path={path} overlay={overlay} />
               : <Link key={n.href} href={n.href} className={`transition ${isOn(path, n.href) ? "text-accent" : "opacity-75 hover:opacity-100"}`}>{n.label}</Link>)}

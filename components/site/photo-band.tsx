@@ -17,6 +17,7 @@ export const STOCK = {
   cabin: { alt: "Audi Q7 cabin from the back seat", pos: "50% 55%" },
   amg: { alt: "White Mercedes-AMG GT outside a glass building", pos: "62% 60%" },
   audi: { alt: "White Audi Sportback on a country road in daylight", pos: "22% 60%" },
+  bmw5: { alt: "White BMW 5 Series sedan parked among trees", pos: "50% 62%" },
 } as const;
 export type StockName = keyof typeof STOCK;
 
