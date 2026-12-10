@@ -58,7 +58,8 @@ export function SiteFooter() {
         <span>© {new Date().getFullYear()} Autobahn Cars</span>
         <span className="flex gap-5">
           <span>BTM Layout, Bengaluru</span>
-          <Link href="/admin/" className="font-semibold transition hover:text-accent">Dealer login</Link>
+          {/* a plain link: Cloudflare Access must see a page request, not the app's data fetch */}
+          <a href="/admin/" className="font-semibold transition hover:text-accent">Dealer login</a>
         </span>
       </div>
     </footer>

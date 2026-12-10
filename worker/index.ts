@@ -36,7 +36,13 @@ const ROUTES: { path: RegExp; mod: Module; params?: string[]; staff?: boolean }[
 
 const worker = {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const { pathname } = new URL(request.url);
+    const url = new URL(request.url);
+    const { pathname } = url;
+    // Cloudflare Access returns staff to the URL that triggered sign-in; when that was the app's in-page data fetch
+    // (/admin/…/index.txt?_rsc=…), the browser would show raw data. Send page loads of those to the page itself.
+    if (request.headers.get("Sec-Fetch-Mode") === "navigate" && (pathname.endsWith("/index.txt") || url.searchParams.has("_rsc"))) {
+      return Response.redirect(`${url.origin}${pathname.replace(/index\.txt$/, "")}`, 302);
+    }
     for (const r of ROUTES) {
       const m = pathname.match(r.path);
       if (!m) continue;
