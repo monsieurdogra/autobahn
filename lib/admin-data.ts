@@ -121,8 +121,10 @@ type Coll = keyof typeof COLLECTIONS;
 
 export type Meta = {
   mode: "loading" | "live" | "demo" | "signed-out" | "error";
-  /** The signed-in email. */
+  /** The signed-in email, their name, and whether they are an admin (who manages people). */
   user?: string;
+  name?: string;
+  role?: "admin" | "member";
   /** Publish is set up (the Pages deploy hook). */
   deploy?: boolean;
   publish?: { pending: boolean; publishedAt: string | null; publishedBy?: string | null };
@@ -162,7 +164,7 @@ function boot() {
         settings: j.state.settings ?? d.settings,
         assistant: j.state.assistant ?? d.assistant,
       };
-      meta = { mode: "live", user: j.user, deploy: j.deploy, publish: j.publish };
+      meta = { mode: "live", user: j.user, name: j.name, role: j.role, deploy: j.deploy, publish: j.publish };
     } catch {
       cache = loadDemo();
       meta = { mode: "demo" };

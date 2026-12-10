@@ -47,13 +47,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   // live: signed in with the session cookie; signed out goes to the sign-in page. Demo: the demo sign-in.
   useEffect(() => {
-    if (meta.mode === "live") return setUser(meta.user ?? "Signed in");
+    if (meta.mode === "live") return setUser(meta.name || meta.user || "Staff");
     if (meta.mode === "signed-out") { router.replace("/admin/"); return; }
     if (meta.mode !== "demo") return;
     const u = sessionStorage.getItem(SESSION);
     if (!u) router.replace("/admin/");
     else setUser(u);
-  }, [router, meta.mode, meta.user]);
+  }, [router, meta.mode, meta.user, meta.name]);
   useEffect(() => setMenu(false), [path]);
   useEffect(() => {
     if (!toast) return;

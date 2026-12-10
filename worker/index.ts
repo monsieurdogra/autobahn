@@ -1,9 +1,10 @@
 import * as guard from "./api/admin/guard";
-import * as adminLogin from "./api/admin/login";
+import * as password from "./api/admin/password";
 import * as photo from "./api/admin/photo";
 import * as publish from "./api/admin/publish";
 import * as records from "./api/admin/records";
 import * as settings from "./api/admin/settings";
+import * as staff from "./api/admin/staff";
 import * as state from "./api/admin/state";
 import * as upload from "./api/admin/upload";
 import * as chat from "./api/chat";
@@ -12,7 +13,6 @@ import * as leadPhoto from "./api/lead-photo";
 import * as leads from "./api/leads";
 import * as login from "./api/login";
 import * as logout from "./api/logout";
-import * as setup from "./api/setup";
 import * as media from "./media";
 import { type Ctx, type Env, json } from "./_lib/env";
 
@@ -22,7 +22,7 @@ import { type Ctx, type Env, json } from "./_lib/env";
  * /api/admin/* route runs behind the staff check in guard.ts.
  */
 type Handler = (ctx: Ctx<string>) => Response | Promise<Response>;
-type Module = Partial<Record<"onRequest" | "onRequestGet" | "onRequestPost" | "onRequestPut" | "onRequestDelete", Handler>>;
+type Module = Partial<Record<"onRequest" | "onRequestGet" | "onRequestPost" | "onRequestPut" | "onRequestPatch" | "onRequestDelete", Handler>>;
 
 const ROUTES: { path: RegExp; mod: Module; params?: string[]; staff?: boolean }[] = [
   { path: /^\/api\/admin\/state\/?$/, mod: state, staff: true },
@@ -31,9 +31,9 @@ const ROUTES: { path: RegExp; mod: Module; params?: string[]; staff?: boolean }[
   { path: /^\/api\/admin\/upload\/?$/, mod: upload, staff: true },
   { path: /^\/api\/admin\/photo\/?$/, mod: photo, staff: true },
   { path: /^\/api\/admin\/publish\/?$/, mod: publish, staff: true },
-  { path: /^\/api\/admin\/login\/?$/, mod: adminLogin, staff: true },
+  { path: /^\/api\/admin\/staff\/?$/, mod: staff, staff: true },
+  { path: /^\/api\/admin\/password\/?$/, mod: password, staff: true },
   { path: /^\/api\/login\/?$/, mod: login },
-  { path: /^\/api\/setup\/?$/, mod: setup },
   { path: /^\/api\/logout\/?$/, mod: logout },
   { path: /^\/api\/leads\/?$/, mod: leads },
   { path: /^\/api\/leads\/photo\/?$/, mod: leadPhoto },

@@ -8,6 +8,8 @@ export const onRequestGet = async ({ env, data }: Ctx) => {
   ]);
   return json({
     user: data.email,
+    name: data.name,
+    role: data.role,
     deploy: !!env.DEPLOY_HOOK_URL,
     publish,
     state: {

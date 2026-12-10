@@ -48,7 +48,7 @@ Environment variables (set on the host, never in the code):
 
 The dashboard runs in two modes, chosen automatically:
 
-- **Live** (on Cloudflare, with the Worker's code in `worker/`): staff sign in at `/admin/` with one email and password for the dashboard, like the old site. The first visit to `/admin/` creates it ("Create your login"); Settings → Sign-in details changes it and signs out every other browser. Sessions last 30 days. **Forgotten password:** Cloudflare dashboard → Storage & databases → D1 → `autobahn` → Console, run `DELETE FROM settings WHERE key = 'login';`, then open `/admin/` and create it again. Cars, reviews, FAQs, contact details and assistant settings are kept in D1, car photos in R2. Website forms land here: Sell your car (with private photos), test drives, enquiries and loan checks.
+- **Live** (on Cloudflare, with the Worker's code in `worker/`): everyone signs in at `/admin/` with their own email and password, and stays signed in until they log out or are removed. People are admins or members; there can be several admins. Only admins add, remove and reset people and change roles (Settings → Staff); there is always at least one admin. Everyone changes their own password in Settings → Password. The first admin is made with `npm run staff -- <email> "<name>" admin`, which prints a temporary password (run it again if every admin is locked out). Passwords are stored only as salted hashes. Cars, reviews, FAQs, contact details and assistant settings are kept in D1, car photos in R2. Website forms land here: Sell your car (with private photos), test drives, enquiries and loan checks.
 - **Demo** (anywhere without the backend, e.g. `npm run dev`): a click-through demo. Any email and a 4+ character password signs in, changes stay in that browser (localStorage), and the leads are made-up people (`@example.com`, `+91 90000 …`). No real customer data from the client's screen recording is used. The CarTrade import and photo import are mock screens, shown only in demo.
 
 On the public site, if the backend can't be reached, the forms fall back to WhatsApp with the details prefilled.
@@ -63,12 +63,13 @@ Backend files:
 | `worker/index.ts` | the router: matches `/api/*` and `/media/*` to the handlers below; everything else is the static site |
 | `worker/api/leads.ts`, `lead-photo.ts` | form submissions (rate-limited per visitor, bot field, validation) and lead photo upload |
 | `worker/api/admin/` | the dashboard's API: state, records, settings, car photo upload, private lead photos, publish. `guard.ts` refuses anyone not signed in |
-| `worker/_lib/auth.ts` | the dashboard login (kept in `settings` under `login`, never returned by any API): PBKDF2 password hash, signed session cookie, 10 wrong tries per 15 minutes |
-| `worker/api/login.ts`, `setup.ts`, `logout.ts` | sign in, create the login (only while none exists), sign out |
-| `worker/api/admin/login.ts` | change the sign-in email or password |
+| `worker/_lib/auth.ts` | passwords (PBKDF2), session cookies, sign-in rate limit |
+| `worker/api/login.ts`, `logout.ts` | sign in and out |
+| `worker/api/admin/staff.ts`, `password.ts` | the staff list (only admins can change it) and changing your own password |
+| `scripts/add-staff.mjs` | `npm run staff -- <email> "<name>" admin`: adds the first admin, or resets a password, and prints a temporary password |
 | `worker/api/content.ts` | the public content the build pulls (Available and Reserved cars, published reviews, FAQs, contact details) |
 | `worker/media.ts` | car photos from R2, at `/media/cars/…` |
-| `migrations/` | D1 tables (`0001_init.sql`) and the starting content (`0002_seed.sql`: the current 91 cars, reviews, FAQs; no leads), made by `npm run seed` |
+| `migrations/` | D1 tables (`0001_init.sql`), the starting content (`0002_seed.sql`: the current 91 cars, reviews, FAQs; no leads; made by `npm run seed`), and sign-in (`0003_staff.sql`) |
 
 **Running it locally:**
 
@@ -85,7 +86,7 @@ What's needed: a Cloudflare account (free plan is enough), the GitHub repo, and 
 1. **Database and photo storage.** `npx wrangler login`, then `npx wrangler d1 create autobahn` and put the id it prints into `wrangler.toml`. `npx wrangler r2 bucket create autobahn-media`. Load the tables and starting content: `npx wrangler d1 migrations apply autobahn --remote`.
 2. **The Worker** (`autobahn`, test address `https://autobahn.nishithauthappa97.workers.dev`). It's defined by `wrangler.toml`; connect it to GitHub in the Worker's Settings → Build → Connect: repo `monsieurdogra/autobahn`, branch `main`, build command `npm run build`, deploy command `npx wrangler deploy` (the default). Every push to `main` then builds and deploys.
 3. **Variables.** None are needed for the first build: on Workers Builds the site's address defaults to `https://autobahncars.in`. Later, add `NEXT_PUBLIC_GA_ID` under Settings → Build → **Build variables** once GA4 exists. Leave `CONTENT_URL` out for the first build: the first deploy has no `/api/content` yet.
-4. **Dashboard login.** Right after the first deploy, open `/admin/` and create the login (email and password). Until then, the first visitor to `/admin/` could create it.
+4. **Dashboard login.** Apply migrations (`npx wrangler d1 migrations apply autobahn --remote`), then `npm run staff -- owner@example.com "Name" admin`. It prints a temporary password; they sign in, change it in Settings → Password and add people in Settings → Staff.
 5. **Secrets** (the Worker's Settings → Variables and Secrets, type Secret): optionally `CHAT_API_KEY` (plus `CHAT_API_BASE` / `CHAT_MODEL`). Secrets survive deploys; plain variables would be replaced by `wrangler.toml`.
 6. **Publish button.** Settings → Build → Deploy Hooks → add one for `main`, and save its URL as the secret `DEPLOY_HOOK_URL`. Then add the **build variable** `CONTENT_URL=https://autobahncars.in/api/content` (or `https://autobahn.nishithauthappa97.workers.dev/api/content` until the domain moves) and redeploy. From now on every build uses the dashboard's content. If that address can't be reached, the build fails rather than publishing an empty site.
 7. **Domain.** Add `autobahncars.in` to Cloudflare and change the nameservers at GoDaddy to Cloudflare's, then add `autobahncars.in` and `www.autobahncars.in` as custom domains on the Worker (Settings → Domains & Routes), with `www` redirecting to the bare domain. The domain has no email (MX) records to move.

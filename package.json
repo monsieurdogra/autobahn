@@ -8,6 +8,7 @@
     "build": "node scripts/pull-content.mjs && node scripts/redirects.mjs && next build",
     "lint": "eslint",
     "seed": "tsx scripts/seed.ts",
+    "staff": "node scripts/add-staff.mjs",
     "dev:full": "npm run build && npx wrangler dev --port 8788"
   },
   "dependencies": {

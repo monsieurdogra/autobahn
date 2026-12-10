@@ -17,20 +17,12 @@ export function SignIn() {
   const router = useRouter();
   const { meta } = useAdmin();
   useEffect(() => { if (meta.mode === "live") router.replace("/admin/dashboard/"); }, [meta.mode, router]);
-  // live, signed out: has the login been created yet? If not, this page creates it.
-  const [ready, setReady] = useState<boolean | null>(null);
-  useEffect(() => {
-    if (meta.mode !== "signed-out" && meta.mode !== "error") return;
-    void fetch("/api/login", { cache: "no-store" }).then((r) => r.json()).then((j) => setReady(!!j.ready)).catch(() => setReady(true));
-  }, [meta.mode]);
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
-  const [pw2, setPw2] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const demo = meta.mode === "demo";
-  if (meta.mode === "loading" || meta.mode === "live" || (!demo && ready === null)) return <main className="min-h-screen bg-[#0b0b0c]" />;
-  const setup = !demo && ready === false;
+  if (meta.mode === "loading" || meta.mode === "live") return <main className="min-h-screen bg-[#0b0b0c]" />;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -40,11 +32,9 @@ export function SignIn() {
       sessionStorage.setItem(SESSION, email);
       return router.push("/admin/dashboard/");
     }
-    if (setup && pw.length < 8) return setErr("Use a password of at least 8 characters.");
-    if (setup && pw !== pw2) return setErr("The two passwords don't match.");
     setBusy(true); setErr("");
     try {
-      const r = await fetch(setup ? "/api/setup" : "/api/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password: pw }) });
+      const r = await fetch("/api/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password: pw }) });
       if (r.ok) { location.replace("/admin/dashboard/"); return; }
       setErr((await r.json().catch(() => null))?.error ?? "Couldn't sign in. Try again.");
     } catch {
@@ -72,27 +62,23 @@ export function SignIn() {
               <span className="mt-1.5 border-t border-[#7a1a1c] pt-1.5 text-[10px] font-semibold uppercase leading-none tracking-[0.28em] text-[#b3262b]">Cars &amp; Wheels</span>
             </span>
           </span>
-          <h1 className="mt-12 text-[32px] font-extrabold tracking-[-0.02em]">{setup ? "Create your login" : "Sign in"}</h1>
+          <h1 className="mt-12 text-[32px] font-extrabold tracking-[-0.02em]">Sign in</h1>
           <p className="mt-2 text-[14px] leading-relaxed text-white/55">
-            {demo ? "Demo (no backend): any email and a password of four or more characters." : setup ? "Choose the email and password for the dashboard. You can change them later in Settings." : "Dashboard for the Autobahn team."}
+            {demo ? "Demo (no backend): any email and a password of four or more characters." : "Dashboard for the Autobahn team."}
           </p>
           <div className="mt-8 grid gap-4">
             <label className="grid gap-2 text-[13px] font-medium text-white/70">Email
               <input type="email" autoComplete="username" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} className={field} placeholder="you@example.com" />
             </label>
             <label className="grid gap-2 text-[13px] font-medium text-white/70">Password
-              <input type="password" autoComplete={setup ? "new-password" : "current-password"} value={pw} onChange={(e) => setPw(e.target.value)} className={field} placeholder={setup ? "At least 8 characters" : undefined} />
+              <input type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} className={field} />
             </label>
-            {setup && (
-              <label className="grid gap-2 text-[13px] font-medium text-white/70">Password again
-                <input type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} className={field} />
-              </label>
-            )}
             {err && <p role="alert" className="rounded-lg bg-[#d42a2f]/15 px-3 py-2.5 text-[13px] font-medium text-[#ff8a8d]">{err}</p>}
             <button disabled={busy} className="mt-2 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#d42a2f] text-[15px] font-semibold transition hover:bg-[#bd2328] disabled:opacity-60">
-              {busy ? "One moment…" : <>{setup ? "Create login" : "Sign in"} <ArrowRight size={16} /></>}
+              {busy ? "Signing in…" : <>Sign in <ArrowRight size={16} /></>}
             </button>
           </div>
+          {!demo && <p className="mt-6 text-[13px] leading-relaxed text-white/45">Forgot your password? Ask an admin to reset it in Settings → Staff.</p>}
           <Link href="/" className="mt-10 inline-flex items-center gap-1.5 text-[13px] text-white/45 transition hover:text-white"><ArrowLeft size={14} /> autobahncars.in</Link>
         </form>
       </div>

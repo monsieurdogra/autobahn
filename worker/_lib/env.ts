@@ -35,7 +35,7 @@ export type Ctx<P extends string = string> = {
   request: Request;
   env: Env;
   params: Record<P, string | string[]>;
-  data: { email?: string };
+  data: { email?: string; name?: string; role?: "admin" | "member" };
   next: () => Promise<Response>;
 };
 

@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { BotIcon, CameraIcon, CheckIcon, DocIcon, PlusIcon, TrashIcon } from "@/components/shared/icons";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { BotIcon, CameraIcon, CheckIcon, CopyIcon, DocIcon, PlusIcon, TrashIcon } from "@/components/shared/icons";
 import { type AdminState, type Vehicle, useAdmin } from "@/lib/admin-data";
 import { useToast } from "./shell";
 import { Field, PageHead, Toggle, btnLine, btnRed, card, inr, input } from "./ui";
@@ -195,46 +195,136 @@ export function SettingsPage() {
             ))}
           </div>
         </section>
-        <SignInDetails box={box} live={meta.mode === "live"} />
+        {meta.mode === "live" ? (
+          <>
+            <PasswordSection box={box} />
+            <StaffSection box={box} />
+          </>
+        ) : (
+        <section className={box}>
+          <h2 className="mb-5 text-[16px] font-bold">Change sign-in details</h2>
+          <form onSubmit={(e) => { e.preventDefault(); (e.target as HTMLFormElement).reset(); toast("Sign-in details updated"); }} className="grid gap-4 sm:grid-cols-3">
+            <Field label="Current password">{(id) => <input id={id} type="password" required className={input} />}</Field>
+            <Field label="New email">{(id) => <input id={id} type="email" className={input} />}</Field>
+            <Field label="New password" hint="At least 8 characters">{(id) => <input id={id} type="password" minLength={8} className={input} />}</Field>
+            <div><button className={btnLine}>Update</button></div>
+          </form>
+        </section>
+        )}
       </div>
     </>
   );
 }
 
-// ---------------------------------------------------------------- sign-in details
+// ---------------------------------------------------------------- sign-in (live only)
 
-/** Change the dashboard's email and/or password (the current password is needed). Demo: only a toast. */
-function SignInDetails({ box, live }: { box: string; live: boolean }) {
-  const { meta } = useAdmin();
+async function call(url: string, method: string, body?: unknown) {
+  const r = await fetch(url, { method, headers: body ? { "content-type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error ?? `Something went wrong (${r.status})`);
+  return j;
+}
+
+/** Change your own password. */
+function PasswordSection({ box }: { box: string }) {
   const toast = useToast();
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   return (
     <section className={box}>
-      <h2 className="text-[16px] font-bold">Sign-in details</h2>
-      <p className="mt-1 text-[14px] text-[#6b6b73]">The email and password for this dashboard{live && meta.user ? `, now ${meta.user}` : ""}. Changing them signs out every other browser.</p>
+      <h2 className="mb-5 text-[16px] font-bold">Password</h2>
       <form onSubmit={async (e) => {
         e.preventDefault();
         const f = e.currentTarget;
         const v = (n: string) => (f.elements.namedItem(n) as HTMLInputElement).value;
-        if (!v("email") && !v("password")) return setErr("Enter a new email, a new password, or both.");
-        if (!live) { f.reset(); setErr(""); toast("Sign-in details updated"); return; }
+        if (v("next") !== v("again")) return setErr("The new passwords don't match.");
         setBusy(true); setErr("");
-        try {
-          const r = await fetch("/api/admin/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ current: v("current"), email: v("email"), password: v("password") }) });
-          const j = await r.json().catch(() => ({}));
-          if (!r.ok) throw new Error(j.error ?? "Couldn't save. Try again.");
-          f.reset(); toast("Sign-in details updated");
-          if (j.email && j.email !== meta.user) location.reload();
-        } catch (x) { setErr((x as Error).message); }
+        try { await call("/api/admin/password", "POST", { current: v("current"), next: v("next") }); f.reset(); toast("Password changed"); }
+        catch (x) { setErr((x as Error).message); }
         setBusy(false);
-      }} className="mt-5 grid gap-4 sm:grid-cols-3">
+      }} className="grid gap-4 sm:grid-cols-3">
         <Field label="Current password">{(id) => <input id={id} name="current" type="password" autoComplete="current-password" required className={input} />}</Field>
-        <Field label="New email" hint="Leave empty to keep it">{(id) => <input id={id} name="email" type="email" autoComplete="username" className={input} />}</Field>
-        <Field label="New password" hint="At least 8 characters; empty to keep it">{(id) => <input id={id} name="password" type="password" autoComplete="new-password" minLength={8} className={input} />}</Field>
+        <Field label="New password" hint="At least 8 characters">{(id) => <input id={id} name="next" type="password" autoComplete="new-password" minLength={8} required className={input} />}</Field>
+        <Field label="New password again">{(id) => <input id={id} name="again" type="password" autoComplete="new-password" minLength={8} required className={input} />}</Field>
         {err && <p className="text-[13px] font-medium text-[#b4232a] sm:col-span-3">{err}</p>}
-        <div><button disabled={busy} className={btnLine}>{busy ? "Saving…" : "Update"}</button></div>
+        <div><button disabled={busy} className={btnLine}>{busy ? "Saving…" : "Change password"}</button></div>
       </form>
+    </section>
+  );
+}
+
+type StaffRow = { email: string; name: string; role: "admin" | "member" };
+
+/** Who can sign in. Admins add people (they get a temporary password), reset passwords, change roles and remove people. */
+function StaffSection({ box }: { box: string }) {
+  const { meta } = useAdmin();
+  const toast = useToast();
+  const admin = meta.role === "admin";
+  const [list, setList] = useState<StaffRow[] | null>(null);
+  const [shown, setShown] = useState<{ email: string; password: string } | null>(null);
+  const [err, setErr] = useState("");
+  const load = useCallback(async () => {
+    try { setList((await call("/api/admin/staff", "GET")).staff); } catch (x) { setErr((x as Error).message); }
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+  const act = async (fn: () => Promise<unknown>) => { setErr(""); try { await fn(); await load(); } catch (x) { setErr((x as Error).message); } };
+
+  return (
+    <section className={box}>
+      <h2 className="text-[16px] font-bold">Staff</h2>
+      <p className="mt-1 text-[14px] text-[#6b6b73]">
+        {admin ? "Everyone here can sign in. Add someone and send them the temporary password; they change it after signing in. Admins can manage people; members can't." : "Everyone here can sign in. Only an admin can add or remove people."}
+      </p>
+      {shown && (
+        <div className="mt-4 rounded-xl border border-[#f0d9a8] bg-[#fff8e8] p-4 text-[14px]">
+          <p>Temporary password for <b>{shown.email}</b>. It won&apos;t be shown again:</p>
+          <div className="mt-2 flex items-center gap-2">
+            <code className="rounded-lg bg-white px-3 py-2 font-mono text-[15px] font-semibold tracking-wide">{shown.password}</code>
+            <button onClick={() => { void navigator.clipboard.writeText(shown.password); toast("Copied"); }} className={btnLine}><CopyIcon size={15} />Copy</button>
+            <button onClick={() => setShown(null)} className="ml-auto text-[13px] font-semibold text-[#6b6b73]">Done</button>
+          </div>
+        </div>
+      )}
+      <ul className="mt-4 divide-y divide-[#eee] rounded-xl border border-[#e6e6e9]">
+        {(list ?? []).map((p) => (
+          <li key={p.email} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[14px] font-semibold">{p.name || p.email}{p.email === meta.user && <span className="font-normal text-[#8a8a92]"> (you)</span>}</p>
+              {p.name && <p className="truncate text-[13px] text-[#6b6b73]">{p.email}</p>}
+            </div>
+            {admin && p.email !== meta.user ? (
+              <select value={p.role} aria-label={`Role for ${p.email}`} onChange={(e) => act(() => call("/api/admin/staff", "PATCH", { email: p.email, role: e.target.value }))}
+                className="h-10 rounded-lg border border-[#e6e6e9] bg-white px-2.5 text-[13px] font-semibold">
+                <option value="member">Member</option><option value="admin">Admin</option>
+              </select>
+            ) : (
+              <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${p.role === "admin" ? "bg-[#0b0b0c] text-white" : "bg-[#f0f0f2] text-[#55555c]"}`}>{p.role === "admin" ? "Admin" : "Member"}</span>
+            )}
+            {admin && p.email !== meta.user && (
+              <span className="flex gap-2">
+                <button onClick={() => act(async () => setShown(await call("/api/admin/staff", "POST", { email: p.email, reset: true })))} className={btnLine}>Reset password</button>
+                <button onClick={() => { if (confirm(`Remove ${p.email}? They won't be able to sign in.`)) void act(() => call(`/api/admin/staff?email=${encodeURIComponent(p.email)}`, "DELETE")); }}
+                  aria-label={`Remove ${p.email}`} className={`${btnLine} text-[#b4232a]`}><TrashIcon size={15} /></button>
+              </span>
+            )}
+          </li>
+        ))}
+        {list === null && <li className="px-4 py-3 text-[14px] text-[#8a8a92]">Loading…</li>}
+      </ul>
+      {admin && (
+        <form onSubmit={(e) => {
+          e.preventDefault();
+          const f = e.currentTarget;
+          const v = (n: string) => (f.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement).value;
+          void act(async () => { setShown(await call("/api/admin/staff", "POST", { name: v("name"), email: v("email"), role: v("role") })); f.reset(); });
+        }} className="mt-5 grid gap-3 sm:grid-cols-[1fr_1.3fr_auto_auto] sm:items-end">
+          <Field label="Name">{(id) => <input id={id} name="name" className={input} />}</Field>
+          <Field label="Email">{(id) => <input id={id} name="email" type="email" required className={input} />}</Field>
+          <Field label="Role">{(id) => <select id={id} name="role" className={input}><option value="member">Member</option><option value="admin">Admin</option></select>}</Field>
+          <button className={`${btnRed} h-11`}><PlusIcon size={15} />Add</button>
+        </form>
+      )}
+      {err && <p className="mt-3 text-[13px] font-medium text-[#b4232a]">{err}</p>}
     </section>
   );
 }
